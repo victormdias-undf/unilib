@@ -1,0 +1,10 @@
+name: unilib_backend
+description: API HTTP do UniLib (repositórios em memória). Rodar com `dart run bin/server.dart`.
+publish_to: 'none'
+
+environment:
+  sdk: ^3.9.0
+dependencies:
+  cryptography: ^2.9.0
+dev_dependencies:
+  test: ^1.34.0
