@@ -6,6 +6,8 @@ import '../../Login.dart';
 import 'package:unilib/back_end/auth/auth_service.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 import '../BibliotecaUniversidade/Catalog.dart';
+import '../../Forum.dart';
+import '../../Protocolo.dart';
 class AcervoAlunosPage extends StatelessWidget {
   const AcervoAlunosPage({super.key});
 
@@ -56,16 +58,33 @@ class AcervoAlunosPage extends StatelessWidget {
             onSelected: (opcao) {
               if (opcao == "Universidade") {
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BibliotecaPage()));
+//<<<<<<< HEAD
               }else if(opcao == "Sair"){
                 AuthService().sair();
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPage()));
+//=======
+              } else if (opcao == "Fórum") {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ForumPage(),
+                  ),
+                );
+//>>>>>>> 9c03b21 (Adição Forum e protocolo)
               } else if (opcao != "Acervo Alunos") {
-                ScaffoldMessenger.of(context).showSnackBar(
+                              ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text("$opcao em breve"),
                   ),
                 );
-              }
+              } else if (opcao == "Protocolo") {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProtocoloPage(),
+                    ),
+                  );
+                }
             },
             itemBuilder: (context) => [
               _menuItem("Universidade", Icons.account_balance, secondaryColor),
