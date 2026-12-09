@@ -52,3 +52,5 @@ supabase/.temp/
 
 # Variáveis de ambiente
 .env
+supabase/.branches/
+env.json
