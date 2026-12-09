@@ -26,13 +26,19 @@ class Topico {
       total = (contagem.first['count'] as num?)?.toInt() ?? 0;
     }
 
+    // O tema vem das palavras relacionadas: topico_palavras(palavras_relacionadas(nome)).
+    final palavras = [
+      for (final p in (map['topico_palavras'] as List? ?? const []))
+        p['palavras_relacionadas']['nome'] as String,
+    ];
+
     return Topico(
       id: map['id'] as String,
-      autorId: map['autor_id'] as String,
-      titulo: map['titulo'] as String,
-      descricao: map['descricao'] as String,
-      tema: map['tema'] as String,
-      criadoEm: DateTime.parse(map['criado_em'] as String).toLocal(),
+      autorId: map['aluno_id'] as String,
+      titulo: map['nome'] as String,
+      descricao: '', // a tabela topicos_forum não tem descrição
+      tema: palavras.join(', '),
+      criadoEm: DateTime.parse(map['created_at'] as String).toLocal(),
       totalComentarios: total,
     );
   }

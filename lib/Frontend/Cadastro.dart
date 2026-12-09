@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import  'Catalog/BibliotecaUniversidade/Catalog.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import 'Login.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 class CadastroPage extends StatefulWidget {
   const CadastroPage({super.key});
    @override
@@ -9,6 +11,7 @@ class CadastroPage extends StatefulWidget {
 }
 class _CadastroPageState extends State<CadastroPage>{
   final cpfController = TextEditingController();
+  final emailController = TextEditingController();
   final passController = TextEditingController();
   final confirmPassController = TextEditingController();
   bool temMaiuscula=false;
@@ -33,11 +36,28 @@ class _CadastroPageState extends State<CadastroPage>{
   final senha = passController.text;
   final confirmaSenha = confirmPassController.text;
 
-  return cpf.length == 11 && senha.length >= 8 && confirmaSenha == senha;
-  } 
+  return cpf.length == 11 && emailController.text.trim().contains('@') && senha.length >= 8 && confirmaSenha == senha;
+  }
+  Future<void> CriarConta() async {
+    try {
+      final logado = await AuthService().cadastrar(email: emailController.text, cpf: cpfController.text, senha: passController.text);
+      if (!mounted) return;
+      if (logado) {
+        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,);
+      } else {
+        // Projeto com "Confirm email" ligado: o login só funciona depois de confirmar.
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.")));
+        Navigator.push(context,MaterialPageRoute( builder: (context) => const LoginPage(),),);
+      }
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
+  }
   @override
   void dispose(){
     cpfController.dispose();
+    emailController.dispose();
     passController.dispose();
     super.dispose();
   }
@@ -126,6 +146,19 @@ class _CadastroPageState extends State<CadastroPage>{
                               ),
                             ),
                             TextField(
+                              keyboardType: TextInputType.emailAddress,
+                              controller: emailController,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                labelText: "E-mail",
+                                hintText: 'seu@email.com',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 10),
+                            TextField(
                               controller: passController,
                               obscureText: !_showPass,
                               onChanged: verificarSenha,
@@ -174,7 +207,7 @@ class _CadastroPageState extends State<CadastroPage>{
                     SizedBox(height:10),
                     SizedBox(width: 250,
                     height: 50,
-                    child:ElevatedButton(onPressed:(){camposValidos ? Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,) : null;}, 
+                    child:ElevatedButton(onPressed:(){camposValidos ? CriarConta() : null;},
                     child: const Text("Criar Conta", style: TextStyle(color: Colors.white, fontWeight: FontWeight(700)),), 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Color.fromRGBO(103, 80, 164, 1),

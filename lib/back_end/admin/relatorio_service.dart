@@ -11,7 +11,7 @@ class RelatorioService {
     if(id == null){
       throw const AppException("Usuário não authenticado");
     }
-    final admin = await _client.from("admins").select("user_id").eq("user_id", id).maybeSingle();
+    final admin = await _client.from("admins").select("id").eq("id", id).maybeSingle();
     if(admin == null){
       throw const AppException("Você não é administrador");
     }
@@ -32,7 +32,7 @@ class RelatorioService {
       .from("produtos")
       .select("nome, estado")
       .eq("emprestado", true)
-      .not("emprestado_por_aluno_id", "is", null);
+      .isFilter("emprestado_por_aluno_id", null);
 
   var produtos = "estado dos produtos emprestados pela biblioteca: ";
   for(final produto in emprestados){
@@ -46,7 +46,7 @@ class RelatorioService {
   final ruins = await _client
       .from("produtos")
       .select("nome, estado")
-      .not("emprestado_por_aluno_id", "is", null)
+      .isFilter("emprestado_por_aluno_id", null)
       .neq("estado", "bom");
 
   var produtos = "produtos da biblioteca fora do bom estado: ";
@@ -63,7 +63,7 @@ class RelatorioService {
       .from("produtos")
       .select("nome, data_entrega")
       .eq("emprestado", true)
-      .not("emprestado_por_aluno_id", "is", null)
+      .isFilter("emprestado_por_aluno_id", null)
       .lt("data_entrega", hoje);
 
   var produtos = "produtos da biblioteca com prazo vencido: ";

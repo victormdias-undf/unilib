@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:unilib/Assets/produto.dart';
+import 'package:unilib/back_end/produto/produto_service.dart';
+import 'package:unilib/Frontend/Catalog/BibliotecaUniversidade/ProdutoEspec.dart';
 
 class PaginaCatalogoCategoria extends StatefulWidget {
   final String categoria;
@@ -19,27 +22,25 @@ class _PaginaCatalogoCategoriaState
 
   String pesquisa = '';
 
+  // Itens da Universidade nesta categoria, vindos do banco de dados.
+  List<Produto> itens = [];
+
+  @override
+  void initState() {
+    super.initState();
+    ProdutoService().listar(daUniversidade: true, categoria: widget.categoria).then((produtos) {
+      if (mounted) setState(() => itens = produtos);
+    }).catchError((erro) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.toString())));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
 
-    // Itens de exemplo.
-    // Futuramente virão do banco de dados.
-  
-final quantidade = widget.categoria == 'Salas'
-    ? 4
-    : widget.categoria == 'Eletrônicos'
-        ? 6
-        : 18;
-
-final itens = List.generate(
-  quantidade,
-  (numero) => '${widget.categoria} ${numero + 1}',
-);
-
-
     // Filtra os itens pelo nome.
     final itensFiltrados = itens.where((item) {
-      return item.toLowerCase().contains(
+      return item.nome.toLowerCase().contains(
         pesquisa.toLowerCase(),
       );
     }).toList();
@@ -107,18 +108,6 @@ final itens = List.generate(
             ),
           ),
 
-          // aviso sobre itens
-          const Padding(
-            padding: EdgeInsets.only(bottom: 10),
-            child: Text(
-              'Itens ilustrativos para teste',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.grey,
-              ),
-            ),
-          ),
-
           // lista de itens
           Expanded(
             child: itensFiltrados.isEmpty
@@ -148,17 +137,14 @@ final itens = List.generate(
 
                         itemBuilder: (context, indice) {
 
-                          final nome = itensFiltrados[indice];
+                          final produto = itensFiltrados[indice];
+                          final nome = produto.nome;
 
                           return InkWell(
                             onTap: () {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Detalhes de $nome em breve!',
-                                  ),
-                                ),
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => ProdutoPage(produto: produto)),
                               );
                             },
 
@@ -172,6 +158,10 @@ final itens = List.generate(
                                       color: const Color.fromARGB(255, 223, 198, 195),
                                       borderRadius:
                                           BorderRadius.circular(4),
+                                      image: DecorationImage(
+                                        image: produto.imagem.startsWith('http') ? NetworkImage(produto.imagem) : AssetImage(produto.imagem),
+                                        fit: BoxFit.cover,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -192,12 +182,12 @@ final itens = List.generate(
 
                                 const SizedBox(height: 3),
 
-                                // DISPONIBILIDADE DE EXEMPLO
-                                const Text(
-                                  'Disponível',
+                                // DISPONIBILIDADE
+                                Text(
+                                  produto.emprestado ? 'Emprestado' : 'Disponível',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Colors.green,
+                                    color: produto.emprestado ? Colors.red : Colors.green,
                                   ),
                                 ),
                               ],

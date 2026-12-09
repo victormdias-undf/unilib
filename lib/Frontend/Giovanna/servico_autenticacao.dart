@@ -1,7 +1,5 @@
 
-import 'dart:math';
-
-import 'package:cryptography/cryptography.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 // Dados que a tela pode receber após o login.
 class Usuario {
@@ -23,34 +21,17 @@ enum ResultadoCadastro {
   cpfJaCadastrado,
 }
 
-// Registro interno do usuário.
-// Não guarda a senha original.
-class _Registro {
-  final Usuario usuario;
-  final List<int> salt;
-  final List<int> hashSenha;
-
-  const _Registro(
-    this.usuario,
-    this.salt,
-    this.hashSenha,
-  );
-}
-
 // Serviço responsável pelo cadastro e login.
+// As contas ficam no Supabase Auth, que guarda a senha com hash
+// (antes ficavam em memória, com hash PBKDF2 feito aqui).
 class ServicoAutenticacao {
   // SENHA MÍNIMA: 4 CARACTERES
+  // (o Supabase pode exigir mais; nesse caso o cadastro devolve senhaCurta)
   static const int minimoSenha = 4;
 
-  // Armazena as contas temporariamente.
-  final Map<String, _Registro> _contas = {};
-
-  // Algoritmo para derivar o hash das senhas.
-  final _pbkdf2 = Pbkdf2(
-    macAlgorithm: Hmac.sha256(),
-    iterations: 120000,
-    bits: 256,
-  );
+  // Só é lido quando precisa falar com o Supabase, assim as validações
+  // funcionam sem o Supabase iniciado (testes).
+  SupabaseClient get _cliente => Supabase.instance.client;
 
   // Remove pontos e traços do CPF.
   static String somenteNumeros(String texto) {
@@ -122,77 +103,51 @@ class ServicoAutenticacao {
       return ResultadoCadastro.senhaCurta;
     }
 
-    // Impede que o CPF seja cadastrado novamente.
-    if (_contas.containsKey(numero)) {
+    // Salva o novo usuário no Supabase. O trigger handle_new_user
+    // cria a linha em public.alunos com o CPF enviado em data.
+    try {
+      await _cliente.auth.signUp(
+        email: email.trim(),
+        password: senha,
+        data: {'cpf': numero, 'nome': ''},
+      );
+    } on AuthWeakPasswordException {
+      return ResultadoCadastro.senhaCurta;
+    } on AuthException {
+      // O banco recusa CPF repetido (alunos.cpf é unique).
       return ResultadoCadastro.cpfJaCadastrado;
     }
-
-    // Gera um salt aleatório.
-    final gerador = Random.secure();
-
-    final salt = List<int>.generate(
-      16,
-      (_) => gerador.nextInt(256),
-    );
-
-    // Gera o hash da senha.
-    final chave = await _pbkdf2.deriveKeyFromPassword(
-      password: senha,
-      nonce: salt,
-    );
-
-    final hash = await chave.extractBytes();
-
-    // Salva o novo usuário em memória.
-    _contas[numero] = _Registro(
-      Usuario(
-        cpf: numero,
-        email: email.trim(),
-      ),
-      salt,
-      hash,
-    );
 
     return ResultadoCadastro.sucesso;
   }
 
-  // REALIZA O LOGIN
+  // REALIZA O LOGIN (o Supabase Auth entra por e-mail)
   Future<Usuario?> entrar({
-    required String cpf,
+    required String email,
     required String senha,
   }) async {
-    // Procura o CPF cadastrado.
-    final conta = _contas[somenteNumeros(cpf)];
+    try {
+      final resposta = await _cliente.auth.signInWithPassword(
+        email: email.trim(),
+        password: senha,
+      );
 
-    if (conta == null) {
+      final usuario = resposta.user;
+
+      if (usuario == null) {
+        return null;
+      }
+
+      // Retorna o usuário se a senha estiver correta.
+      return Usuario(
+        cpf: usuario.userMetadata?['cpf'] as String? ?? '',
+        email: usuario.email ?? email.trim(),
+      );
+    } on AuthException {
       return null;
     }
-
-    // Calcula o hash da senha digitada.
-    final chave = await _pbkdf2.deriveKeyFromPassword(
-      password: senha,
-      nonce: conta.salt,
-    );
-
-    final hashDigitado = await chave.extractBytes();
-
-    if (hashDigitado.length != conta.hashSenha.length) {
-      return null;
-    }
-
-    // Compara os hashes.
-    var diferenca = 0;
-
-    for (var i = 0; i < hashDigitado.length; i++) {
-      diferenca |=
-          hashDigitado[i] ^ conta.hashSenha[i];
-    }
-
-    // Retorna o usuário se a senha estiver correta.
-    if (diferenca == 0) {
-      return conta.usuario;
-    }
-
-    return null;
   }
+
+  // ENCERRA A SESSÃO
+  Future<void> sair() => _cliente.auth.signOut();
 }

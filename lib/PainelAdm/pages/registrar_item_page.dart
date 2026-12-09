@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class RegistrarItemPage extends StatefulWidget {
   const RegistrarItemPage({super.key});
@@ -34,10 +36,25 @@ class _RegistrarItemPageState extends State<RegistrarItemPage> {
     super.dispose();
   }
 
-  void _registrar() {
+  Future<void> _registrar() async {
+    try {
+      await AdminService().registrarItem(
+        nome: _nomeController.text,
+        tipo: _tipo,
+        estado: _estado,
+        descricao: _descricaoController.text,
+      );
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+      return;
+    }
+    if (!mounted) return;
+    _nomeController.clear();
+    _descricaoController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Item registrado (demonstração visual, sem persistência).'),
+        content: const Text('Item registrado no acervo da biblioteca.'),
         backgroundColor: AdminTheme.primary,
         behavior: SnackBarBehavior.floating,
       ),

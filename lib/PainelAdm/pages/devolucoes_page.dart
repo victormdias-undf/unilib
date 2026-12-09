@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class _EmprestimoMock {
   final String item;
@@ -8,7 +10,8 @@ class _EmprestimoMock {
   final String dataEntrega;
   final bool atrasado;
   final String origem;
-  const _EmprestimoMock(this.item, this.tipo, this.aluno, this.dataEntrega, this.atrasado, this.origem);
+  final String id; // produtos.id
+  const _EmprestimoMock(this.item, this.tipo, this.aluno, this.dataEntrega, this.atrasado, this.origem, this.id);
 }
 
 class DevolucoesPage extends StatefulWidget {
@@ -19,22 +22,53 @@ class DevolucoesPage extends StatefulWidget {
 }
 
 class _DevolucoesPageState extends State<DevolucoesPage> {
-  final List<_EmprestimoMock> _itens = const [
-    _EmprestimoMock('Cálculo Vol. 1', 'Livro', 'Maria Silva', '10/11/2026', true, 'Universidade'),
-    _EmprestimoMock('Projetor Epson X41', 'Eletrônico', 'João Pereira', '12/11/2026', true, 'Universidade'),
-    _EmprestimoMock('Sala de Estudo 204', 'Sala', 'Grupo PET', '18/11/2026', false, 'Universidade'),
-    _EmprestimoMock('Kit Arduino Uno', 'Eletrônico', 'Ana Costa', '20/11/2026', false, 'Universidade'),
-    _EmprestimoMock('Física Moderna', 'Livro', 'Lucas Rocha', '22/11/2026', false, 'Acervo aluno'),
-    _EmprestimoMock('Cabo HDMI 2m', 'Itens gerais', 'Beatriz Lima', '25/11/2026', false, 'Acervo aluno'),
-  ];
+  List<_EmprestimoMock> _itens = [];
 
   final Set<int> _registrados = {};
 
-  void _registrar(int index) {
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  // Itens emprestados agora (produtos.emprestado = true).
+  Future<void> _carregar() async {
+    try {
+      final produtos = await AdminService().produtos();
+      final hoje = DateTime.now().toIso8601String().substring(0, 10);
+      if (!mounted) return;
+      setState(() {
+        _itens = [
+          for (final p in produtos.where((p) => p['emprestado'] == true))
+            _EmprestimoMock(
+              p['nome'],
+              AdminService.tipos[p['tipo']] ?? p['tipo'],
+              p['aluno_nome'],
+              AdminService.formatarData(p['data_entrega']),
+              (p['data_entrega'] as String).compareTo(hoje) < 0,
+              p['emprestado_por_aluno_id'] == null ? 'Universidade' : 'Acervo aluno',
+              p['id'],
+            ),
+        ];
+      });
+    } on AppException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
+  }
+
+  Future<void> _registrar(int index) async {
+    try {
+      await AdminService().devolver(_itens[index].id);
+    } on AppException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+      return;
+    }
+    if (!mounted) return;
     setState(() => _registrados.add(index));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Devolução de "${_itens[index].item}" registrada (demonstração visual).'),
+        content: Text('Devolução de "${_itens[index].item}" registrada.'),
         behavior: SnackBarBehavior.floating,
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'ProdutoEspec.dart';
 import '../../../Assets/produto.dart';
+import 'package:unilib/back_end/produto/produto_service.dart';
 import '../biblioAlunos/CatalogAlunos.dart';
 class BibliotecaPage extends StatelessWidget {
   const BibliotecaPage({super.key});
@@ -225,16 +226,23 @@ class BibliotecaPage extends StatelessWidget {
           SizedBox(
             height: 200,
 
-            child: ListView.builder(
+            child: FutureBuilder<List<Produto>>(
+              future: ProdutoService().listar(daUniversidade: true, categoria: title),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
+                final produtos = snapshot.data ?? [];
+                return ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
                 horizontal: 20,
               ),
 
-              itemCount: 10,
+              itemCount: produtos.length,
 
               itemBuilder: (context, index) {
-                return _item("assets/teste.jpeg", "item", 1, context);
+                return _item(produtos[index].imagem, produtos[index].nome, produtos[index], context);
+              },
+            );
               },
             ),
           ),
@@ -242,13 +250,11 @@ class BibliotecaPage extends StatelessWidget {
       ),
     );
   }
-  Widget _item(String imagePath, String title, int id, BuildContext context){
+  Widget _item(String imagePath, String title, Produto produto, BuildContext context){
     return GestureDetector(
       onTap: (){
-        //aqui chamamos o endpoint para pegar as informações do produto por base do id
-        final Produto produtoExemplo = new Produto(id: id, nome: "Nome do Produto", descricao: "descricao", preco: 14.55, imagem: "assets/teste.jpeg", emprestado: false, estado: "Bem conservado", quantidade: 2);
-        
-        Navigator.push(context, MaterialPageRoute(builder: (context) =>  ProdutoPage(produto: produtoExemplo,)));
+        // o produto já vem do Supabase (ProdutoService.listar)
+        Navigator.push(context, MaterialPageRoute(builder: (context) =>  ProdutoPage(produto: produto,)));
 
       },
       child:SizedBox(
@@ -265,7 +271,7 @@ class BibliotecaPage extends StatelessWidget {
           child: Column(
           children: [
             Container(width: 150, height: 170, decoration: BoxDecoration(
-              image: DecorationImage(image: NetworkImage('https://picsum.photos/150/170'))
+              image: DecorationImage(image: imagePath.startsWith('http') ? NetworkImage(imagePath) : AssetImage(imagePath))
               ),
             ),
             Text(title)

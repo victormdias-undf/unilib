@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/core/alunos.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
+import 'package:unilib/back_end/protocolo/protocolo_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _Protocolo {
   final String titulo;
@@ -20,43 +25,40 @@ class ProtocolosPage extends StatefulWidget {
 class _ProtocolosPageState extends State<ProtocolosPage> {
   int _selected = 0;
 
-  static const _protocolos = <_Protocolo>[
-    _Protocolo(
-      'Solicitação de renovação de empréstimo',
-      'Olá, gostaria de solicitar a renovação do livro "Cálculo Vol. 1" por mais 7 dias, pois ainda estou utilizando para os estudos da prova. É possível?',
-      'Maria Silva',
-      '18/11/2026 09:12',
-      true,
-    ),
-    _Protocolo(
-      'Problema no ar-condicionado da sala 204',
-      'A sala de estudo 204 está com o ar-condicionado sem funcionar desde ontem à tarde, dificultando o uso do espaço.',
-      'João Pereira',
-      '18/11/2026 08:40',
-      true,
-    ),
-    _Protocolo(
-      'Dúvida sobre reserva de salas',
-      'Qual é o procedimento correto para reservar a sala multimídia para apresentação de TCC? Não encontrei essa opção no app.',
-      'Ana Costa',
-      '17/11/2026 16:05',
-      false,
-    ),
-    _Protocolo(
-      'Sugestão de novos livros de programação',
-      'Seria interessante adicionar títulos mais recentes sobre Flutter e engenharia de software ao acervo da biblioteca.',
-      'Lucas Rocha',
-      '17/11/2026 11:30',
-      false,
-    ),
-    _Protocolo(
-      'Relato de barulho no setor de estudos',
-      'Tenho percebido barulho frequente no setor silencioso no período da tarde. Poderiam reforçar a sinalização?',
-      'Beatriz Lima',
-      '16/11/2026 14:22',
-      false,
-    ),
-  ];
+  List<_Protocolo> _protocolos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  // Para o admin, o RLS devolve os protocolos de todos os alunos.
+  // "Novo" = enviado nas últimas 24 horas (a tabela não guarda se foi lido).
+  Future<void> _carregar() async {
+    try {
+      final protocolos = await ProtocoloService().listarMeus();
+      final nomes = await nomesDosAlunos(Supabase.instance.client);
+      final ontem = DateTime.now().subtract(const Duration(hours: 24));
+      if (!mounted) return;
+      setState(() {
+        _protocolos = [
+          for (final p in protocolos)
+            _Protocolo(
+              p.titulo,
+              p.descricao,
+              nomes[p.autorId] ?? '',
+              AdminService.formatarData(p.criadoEm.toIso8601String(), hora: true),
+              p.criadoEm.isAfter(ontem),
+            ),
+        ];
+      });
+    } on AppException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível carregar os protocolos.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +76,9 @@ class _ProtocolosPageState extends State<ProtocolosPage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth > 900;
+                if (_protocolos.isEmpty) {
+                  return const Center(child: Text('Nenhum protocolo recebido.'));
+                }
                 if (!wide) {
                   return _listOnly();
                 }

@@ -8,6 +8,7 @@ import 'protocolos_page.dart';
 import 'forum_page.dart';
 import 'acervo_alunos_page.dart';
 import 'login_admin_page.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
 
 class _NavItem {
   final String label;
@@ -45,6 +46,7 @@ class _AdminShellState extends State<AdminShell> {
   ];
 
   void _logout() {
+    AuthService().sair();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginAdminPage()),
       (_) => false,

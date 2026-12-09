@@ -4,8 +4,13 @@ import 'package:flutter/services.dart';
 import 'biblioteca_geral.dart';
 
 import 'servico_autenticacao.dart';
+import '../../main.dart' show iniciarSupabase;
 
-void main() => runApp(const UniLibApp());
+// Protótipo da Giovanna: flutter run -t lib/Frontend/Giovanna/main_giovanna.dart
+Future<void> main() async {
+  await iniciarSupabase();
+  runApp(const UniLibApp());
+}
 
 class UniLibApp extends StatelessWidget {
   const UniLibApp({super.key});
@@ -132,14 +137,14 @@ class _PaginaEntradaState extends State<PaginaEntrada> {
       } else {
         // LOGIN
         final usuario = await _servico.entrar(
-          cpf: _cpf.text,
+          email: _email.text,
           senha: _senha.text,
         );
 
         if (!mounted) return;
 
         if (usuario == null) {
-          _aviso('CPF ou senha incorretos.');
+          _aviso('E-mail ou senha incorretos.');
         } else {
           setState(() {
             _usuario = usuario;
@@ -164,6 +169,7 @@ class _PaginaEntradaState extends State<PaginaEntrada> {
 if (_usuario != null) {
   return PaginaBibliotecaGeral(
     aoSair: () {
+      _servico.sair();
       setState(() {
         _usuario = null;
         _cpf.clear();
@@ -226,7 +232,8 @@ if (_usuario != null) {
 
           const SizedBox(height: 24),
 
-          // CPF
+          // CPF (só no cadastro; o login é por e-mail)
+          if (_cadastro)
           TextFormField(
             controller: _cpf,
             keyboardType: TextInputType.number,
@@ -245,8 +252,8 @@ if (_usuario != null) {
                     : 'Digite um CPF válido.',
           ),
 
-          // E-MAIL OBRIGATÓRIO NO CADASTRO
-          if (_cadastro) ...[
+          // E-MAIL OBRIGATÓRIO (login e cadastro)
+          ...[
             const SizedBox(height: 14),
 
             TextFormField(

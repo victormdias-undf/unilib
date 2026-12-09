@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'Catalog/BibliotecaUniversidade/Catalog.dart';
 import 'Cadastro.dart';
 
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,28 +13,41 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 class _LoginPageState extends State<LoginPage>{
-  final cpfController = TextEditingController();
+  final emailController = TextEditingController();
   final passController = TextEditingController();
   bool _showPass = false;
-  void PegarDados(){
-    String cpf = cpfController.text;
+  Future<void> PegarDados() async {
+    String email = emailController.text;
     String pass = passController.text;
-    
-    print(cpf);
-    print(pass);
+
+    try {
+      await AuthService().entrar(email: email, senha: pass);
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
   }
-  void RecuperarSenha(){
-    print("MeuFi Aguente");
+  Future<void> RecuperarSenha() async {
+    try {
+      await AuthService().recuperarSenha(emailController.text);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Enviamos um link de recuperação para o seu e-mail.")));
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
   }
   bool get camposValidos {
-  final cpf = cpfController.text.replaceAll(RegExp(r'\D'), '');
+  final email = emailController.text.trim();
   final senha = passController.text;
 
-  return cpf.length == 11 && senha.length >= 8;
-  } 
+  return email.contains('@') && senha.length >= 8;
+  }
   @override
   void dispose(){
-    cpfController.dispose();
+    emailController.dispose();
     passController.dispose();
     super.dispose();
   }
@@ -43,12 +57,8 @@ class _LoginPageState extends State<LoginPage>{
     const String ImagePath = "assets/Login/perfil.png";
     const String title = "UniLib";
     const String titleFont = "Irish";
-    final cpfFormatter = MaskTextInputFormatter(
-      mask: '###.###.###-##',
-      filter: {"#": RegExp(r'[0-9]')},
-    );
-    
-    
+
+
     return Scaffold(
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -120,13 +130,12 @@ class _LoginPageState extends State<LoginPage>{
                         child: Column(
                           children: [
                             TextField(
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [cpfFormatter],
-                              controller: cpfController,
-                              maxLength: 14,
+                              keyboardType: TextInputType.emailAddress,
+                              controller: emailController,
+                              onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
-                                labelText: "CPF",
-                                hintText: '000.000.000-00',
+                                labelText: "E-mail",
+                                hintText: 'seu@email.com',
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -155,7 +164,7 @@ class _LoginPageState extends State<LoginPage>{
                     SizedBox(height:20),
                     SizedBox(width: 250,
                     height: 50,
-                    child:ElevatedButton(onPressed:(){camposValidos ? Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,) : null;}, child: const Text("Entrar", style: TextStyle(color: Colors.white, fontWeight: FontWeight(700)),), style: ElevatedButton.styleFrom(
+                    child:ElevatedButton(onPressed:(){camposValidos ? PegarDados() : null;}, child: const Text("Entrar", style: TextStyle(color: Colors.white, fontWeight: FontWeight(700)),), style: ElevatedButton.styleFrom(
                       backgroundColor: Color.fromRGBO(103, 80, 164, 1),
                       disabledBackgroundColor: Color.fromRGBO(126, 115, 159, 1),
                       disabledForegroundColor: Colors.white,

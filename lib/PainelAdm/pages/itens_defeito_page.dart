@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/admin/relatorio_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class _ItemDefeito {
   final String nome;
@@ -9,24 +12,84 @@ class _ItemDefeito {
   final String relato;
   final String atualizadoEm;
   final String severidade; // alta, media, baixa
-  const _ItemDefeito(this.nome, this.tipo, this.estado, this.origem, this.relato, this.atualizadoEm, this.severidade);
+  final String id; // produtos.id
+  const _ItemDefeito(this.nome, this.tipo, this.estado, this.origem, this.relato, this.atualizadoEm, this.severidade, this.id);
 }
 
-class ItensDefeitoPage extends StatelessWidget {
+class ItensDefeitoPage extends StatefulWidget {
   const ItensDefeitoPage({super.key});
 
-  static const _itens = <_ItemDefeito>[
-    _ItemDefeito('Projetor Epson X41', 'Eletrônico', 'Péssimo', 'Universidade',
-        'Lâmpada queimada e imagem com manchas.', 'Hoje, 09:20', 'alta'),
-    _ItemDefeito('Cabo HDMI 2m', 'Itens gerais', 'Péssimo', 'Acervo aluno',
-        'Conector frouxo, sinal intermitente.', 'Ontem, 16:40', 'media'),
-    _ItemDefeito('Cadeira de estudo A12', 'Itens gerais', 'Mediano', 'Universidade',
-        'Apoio de braço solto.', '16/11/2026', 'media'),
-    _ItemDefeito('Notebook Dell (patrimônio 334)', 'Eletrônico', 'Péssimo', 'Universidade',
-        'Não liga; possível falha na bateria.', '15/11/2026', 'alta'),
-    _ItemDefeito('Livro: Física II (capa danificada)', 'Livro', 'Mediano', 'Acervo aluno',
-        'Páginas soltas e capa rasgada.', '14/11/2026', 'baixa'),
-  ];
+  @override
+  State<ItensDefeitoPage> createState() => _ItensDefeitoPageState();
+}
+
+class _ItensDefeitoPageState extends State<ItensDefeitoPage> {
+  List<_ItemDefeito> _itens = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  void _aviso(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  // Itens fora do estado "bom". O relato é a descrição do item (não há
+  // coluna de relato de defeito) e a data é a de cadastro.
+  Future<void> _carregar() async {
+    try {
+      final produtos = await AdminService().produtos();
+      if (!mounted) return;
+      setState(() {
+        _itens = [
+          for (final p in produtos.where((p) => p['estado'] != 'bom'))
+            _ItemDefeito(
+              p['nome'],
+              AdminService.tipos[p['tipo']] ?? p['tipo'],
+              AdminService.estados[p['estado']] ?? p['estado'],
+              p['emprestado_por_aluno_id'] == null ? 'Universidade' : 'Acervo aluno',
+              p['descricao'],
+              AdminService.formatarData(p['created_at']),
+              p['estado'] == 'pessimo' ? 'alta' : 'media',
+              p['id'],
+            ),
+        ];
+      });
+    } on AppException catch (e) {
+      if (mounted) _aviso(e.mensagem);
+    }
+  }
+
+  Future<void> _resolver(_ItemDefeito e) async {
+    try {
+      await AdminService().marcarResolvido(e.id);
+      if (!mounted) return;
+      _aviso('"${e.nome}" marcado como resolvido.');
+      _carregar();
+    } on AppException catch (erro) {
+      if (mounted) _aviso(erro.mensagem);
+    }
+  }
+
+  // Usa o relatório da biblioteca (RelatorioService).
+  Future<void> _exportar() async {
+    try {
+      final relatorio = await RelatorioService().relatorioCompleto();
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Relatório da biblioteca'),
+          content: SingleChildScrollView(child: SelectableText(relatorio)),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))],
+        ),
+      );
+    } catch (e) {
+      if (mounted) _aviso(e.toString());
+    }
+  }
 
   Color _sevColor(String s) {
     switch (s) {
@@ -66,10 +129,10 @@ class ItensDefeitoPage extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _summary('Total com defeito', '5', Icons.report_problem_outlined, AdminTheme.danger),
-              _summary('Severidade alta', '2', Icons.priority_high, AdminTheme.danger),
-              _summary('Severidade média', '2', Icons.remove_circle_outline, AdminTheme.warning),
-              _summary('Severidade baixa', '1', Icons.info_outline, const Color(0xFF1565C0)),
+              _summary('Total com defeito', '${_itens.length}', Icons.report_problem_outlined, AdminTheme.danger),
+              _summary('Severidade alta', '${_itens.where((e) => e.severidade == 'alta').length}', Icons.priority_high, AdminTheme.danger),
+              _summary('Severidade média', '${_itens.where((e) => e.severidade == 'media').length}', Icons.remove_circle_outline, AdminTheme.warning),
+              _summary('Severidade baixa', '${_itens.where((e) => e.severidade == 'baixa').length}', Icons.info_outline, const Color(0xFF1565C0)),
             ],
           ),
           const SizedBox(height: 16),
@@ -86,7 +149,7 @@ class ItensDefeitoPage extends StatelessWidget {
                       ),
                       OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.tune), label: const Text('Filtrar')),
                       const SizedBox(width: 8),
-                      OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.download_outlined), label: const Text('Exportar')),
+                      OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Icons.download_outlined), label: const Text('Exportar')),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -143,11 +206,7 @@ class ItensDefeitoPage extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Marcar como resolvido',
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('"${e.nome}" marcado como resolvido (demonstração visual).')),
-                    );
-                  },
+                  onPressed: () => _resolver(e),
                   icon: const Icon(Icons.check_circle_outline, color: AdminTheme.success),
                 ),
               ],
@@ -192,9 +251,7 @@ class ItensDefeitoPage extends StatelessWidget {
               OutlinedButton.icon(onPressed: () => _showDetails(context, e), icon: const Icon(Icons.visibility_outlined), label: const Text('Detalhes')),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('"${e.nome}" marcado como resolvido (demonstração visual).')),
-                ),
+                onPressed: () => _resolver(e),
                 icon: const Icon(Icons.check_circle_outline),
                 label: const Text('Resolver'),
               ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'admin_shell.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class LoginAdminPage extends StatefulWidget {
   const LoginAdminPage({super.key});
@@ -21,7 +23,18 @@ class _LoginAdminPageState extends State<LoginAdminPage> {
     super.dispose();
   }
 
-  void _entrar() {
+  Future<void> _entrar() async {
+    try {
+      await AuthService().entrarAdmin(
+        email: _identificacaoController.text,
+        senha: _senhaController.text,
+      );
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+      return;
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const AdminShell()),
     );
@@ -119,7 +132,7 @@ class _LoginAdminPageState extends State<LoginAdminPage> {
                             controller: _identificacaoController,
                             decoration: const InputDecoration(
                               labelText: 'Identificação da biblioteca',
-                              hintText: 'E-mail ou código institucional',
+                              hintText: 'E-mail institucional',
                               prefixIcon: Icon(Icons.account_balance_outlined),
                             ),
                           ),

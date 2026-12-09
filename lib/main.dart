@@ -4,6 +4,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'Frontend/Login.dart';
 
 Future<void> main() async {
+  await iniciarSupabase();
+  runApp(const MyApp());
+}
+
+/// Também usada por main_admin.dart e Frontend/Giovanna/main_giovanna.dart.
+Future<void> iniciarSupabase() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Carrega as variáveis do arquivo .env (URL e Publishable_Key).
@@ -15,8 +21,6 @@ Future<void> main() async {
     url: dotenv.env['URL']!,
     publishableKey: dotenv.env['Publishable_Key']!,
   );
-
-  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {

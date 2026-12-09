@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'acervo_alunos.dart';
 import 'catalogo_categoria.dart';
 import 'menu_unilib.dart';
+import 'package:unilib/Assets/produto.dart';
+import 'package:unilib/back_end/produto/produto_service.dart';
+import 'package:unilib/Frontend/Catalog/BibliotecaUniversidade/ProdutoEspec.dart';
 
 class PaginaBibliotecaGeral extends StatefulWidget {
   final VoidCallback aoSair;
@@ -27,6 +30,19 @@ class _PaginaBibliotecaGeralState extends State<PaginaBibliotecaGeral> {
     'Itens Gerais',
     'Salas',
   ];
+
+  // Itens da Universidade, carregados do Supabase.
+  List<Produto> _produtos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    ProdutoService().listar(daUniversidade: true).then((produtos) {
+      if (mounted) setState(() => _produtos = produtos);
+    }).catchError((erro) {
+      if (mounted) _mostrarMensagem(erro.toString());
+    });
+  }
 
   @override
   void dispose() {
@@ -74,12 +90,15 @@ class _PaginaBibliotecaGeralState extends State<PaginaBibliotecaGeral> {
     _mostrarMensagem('$pagina será desenvolvida em breve!');
   }
 
-  // Cartões de exemplo até a integração com o banco de dados.
-  Widget _cartao(String categoria, int numero) {
+  // Cartão de um item do banco de dados.
+  Widget _cartao(String categoria, Produto produto) {
     return Expanded(
       child: InkWell(
         onTap: () {
-          _mostrarMensagem('Detalhes do item serão adicionados depois.');
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => ProdutoPage(produto: produto)),
+          );
         },
         child: Padding(
           padding: const EdgeInsets.only(right: 8),
@@ -91,11 +110,15 @@ class _PaginaBibliotecaGeralState extends State<PaginaBibliotecaGeral> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFAAA6A6),
                   borderRadius: BorderRadius.circular(3),
+                  image: DecorationImage(
+                    image: produto.imagem.startsWith('http') ? NetworkImage(produto.imagem) : AssetImage(produto.imagem),
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                '$categoria $numero',
+                produto.nome,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -105,9 +128,9 @@ class _PaginaBibliotecaGeralState extends State<PaginaBibliotecaGeral> {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Disponível',
-                style: TextStyle(fontSize: 11, color: Colors.green),
+              Text(
+                produto.emprestado ? 'Emprestado' : 'Disponível',
+                style: TextStyle(fontSize: 11, color: produto.emprestado ? Colors.red : Colors.green),
               ),
             ],
           ),
@@ -137,9 +160,10 @@ class _PaginaBibliotecaGeralState extends State<PaginaBibliotecaGeral> {
           const SizedBox(height: 8),
           Row(
             children: [
-              _cartao(categoria, 1),
-              _cartao(categoria, 2),
-              _cartao(categoria, 3),
+              for (final produto in _produtos
+                  .where((p) => p.tipo == ProdutoService.tipos[categoria])
+                  .take(3))
+                _cartao(categoria, produto),
               IconButton(
                 icon: const Icon(Icons.chevron_right, size: 32),
                 onPressed: () {

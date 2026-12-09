@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../Assets/produto.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
+import 'package:unilib/back_end/produto/produto_service.dart';
 class ProdutoPage extends StatefulWidget {
   final Produto produto;
   const ProdutoPage({super.key, required this.produto});
@@ -10,6 +12,50 @@ class ProdutoPage extends StatefulWidget {
 
 class _ProdutoPageState extends State<ProdutoPage> {
   bool estaFavoritado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ProdutoService().ehFavorito(widget.produto.id).then((valor) {
+      if (mounted) setState(() => estaFavoritado = valor);
+    }).catchError((_) {});
+  }
+
+  void _aviso(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  Future<void> _favoritar() async {
+    try {
+      await ProdutoService().favoritar(widget.produto.id, !estaFavoritado);
+      if (!mounted) return;
+      setState(() {
+        estaFavoritado = !estaFavoritado;
+      });
+    } on AppException catch (e) {
+      if (mounted) _aviso(e.mensagem);
+    }
+  }
+
+  Future<void> _reservar() async {
+    final hoje = DateTime.now();
+    final data = await showDatePicker(
+      context: context,
+      helpText: "Devolver até",
+      initialDate: hoje.add(const Duration(days: 7)),
+      firstDate: hoje,
+      lastDate: hoje.add(const Duration(days: 90)), // shortcut: prazo máximo fixo; trocar se a biblioteca definir uma regra
+    );
+    if (data == null) return;
+    try {
+      await ProdutoService().reservar(widget.produto.id, data);
+      if (!mounted) return;
+      _aviso("Reservado! Devolva até ${data.day}/${data.month}/${data.year}.");
+      Navigator.pop(context);
+    } on AppException catch (e) {
+      if (mounted) _aviso(e.mensagem);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +98,7 @@ class _ProdutoPageState extends State<ProdutoPage> {
               const SizedBox(height: 20),
               Padding(
                 padding: const EdgeInsets.all(10),
-                child: Image(image: AssetImage(widget.produto.imagem)),
+                child: Image(image: widget.produto.imagem.startsWith('http') ? NetworkImage(widget.produto.imagem) : AssetImage(widget.produto.imagem)),
               ),
               const SizedBox(height: 20),
               Padding(
@@ -88,11 +134,7 @@ class _ProdutoPageState extends State<ProdutoPage> {
                 child: Column(
                   children: [
                     TextButton(
-                      onPressed: () {
-                        setState(() {
-                          estaFavoritado = !estaFavoritado;
-                        });
-                      },
+                      onPressed: _favoritar,
                       style: TextButton.styleFrom(
                         foregroundColor: secondaryColor,
                       ),
@@ -118,7 +160,7 @@ class _ProdutoPageState extends State<ProdutoPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {},
+                        onPressed: widget.produto.emprestado ? null : _reservar,
                         style: ElevatedButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: secondaryColor,

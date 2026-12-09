@@ -1,5 +1,8 @@
 import 'menu_unilib.dart';
 import 'package:flutter/material.dart';
+import 'package:unilib/Assets/produto.dart';
+import 'package:unilib/back_end/produto/produto_service.dart';
+import 'package:unilib/Frontend/Catalog/biblioAlunos/ProdutoEspec.dart';
 
 class PaginaAcervoAlunos extends StatefulWidget {
   final ValueChanged<String> aoSelecionarMenu;
@@ -19,19 +22,25 @@ class _PaginaAcervoAlunosState
 
   String pesquisa = '';
 
-  // Itens fictícios para testar a interface.
-  // Futuramente serão carregados do banco de dados.
-  final List<String> itens = List.generate(
-    12,
-    (numero) => 'Item ${numero + 1}',
-  );
+  // Itens que os alunos disponibilizaram, carregados do banco de dados.
+  List<Produto> itens = [];
+
+  @override
+  void initState() {
+    super.initState();
+    ProdutoService().listar(daUniversidade: false).then((produtos) {
+      if (mounted) setState(() => itens = produtos);
+    }).catchError((erro) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.toString())));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
 
     // Pesquisa os itens pelo nome.
     final itensFiltrados = itens.where((item) {
-      return item.toLowerCase().contains(
+      return item.nome.toLowerCase().contains(
         pesquisa.toLowerCase(),
       );
     }).toList();
@@ -134,17 +143,14 @@ actions: [
 
                         itemBuilder: (context, indice) {
 
-                          final nome = itensFiltrados[indice];
+                          final produto = itensFiltrados[indice];
+                          final nome = produto.nome;
 
                           return InkWell(
                             onTap: () {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Detalhes de $nome em breve!',
-                                  ),
-                                ),
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => ProdutoPage(produto: produto)),
                               );
                             },
 
@@ -158,6 +164,10 @@ actions: [
                                       color: const Color(0xFFAAA6A6),
                                       borderRadius:
                                           BorderRadius.circular(4),
+                                      image: DecorationImage(
+                                        image: produto.imagem.startsWith('http') ? NetworkImage(produto.imagem) : AssetImage(produto.imagem),
+                                        fit: BoxFit.cover,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -178,12 +188,12 @@ actions: [
 
                                 const SizedBox(height: 4),
 
-                                // STATUS ILUSTRATIVO
-                                const Text(
-                                  'Disponível',
+                                // STATUS
+                                Text(
+                                  produto.emprestado ? 'Emprestado' : 'Disponível',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Colors.green,
+                                    color: produto.emprestado ? Colors.red : Colors.green,
                                   ),
                                 ),
                               ],

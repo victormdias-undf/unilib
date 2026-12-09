@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
 
 class _ItemAluno {
   final String nome;
@@ -22,20 +24,37 @@ class AcervoAlunosPage extends StatefulWidget {
 class _AcervoAlunosPageState extends State<AcervoAlunosPage> {
   String _filtroTipo = 'todos';
 
-  static const _itens = <_ItemAluno>[
-    _ItemAluno('Calculadora Científica Casio fx-82', 'Eletrônico', 'Maria Silva', 'Bom', false,
-        'Calculadora em ótimo estado, com capa protetora.', '18/11/2026'),
-    _ItemAluno('Livro: Estruturas de Dados em C', 'Livro', 'João Pereira', 'Bom', true,
-        'Edição recente, sem marcações.', '17/11/2026'),
-    _ItemAluno('Cabo HDMI 2m', 'Itens gerais', 'Beatriz Lima', 'Péssimo', false,
-        'Cabo com conector frouxo, sinal intermitente.', '17/11/2026'),
-    _ItemAluno('Física Moderna', 'Livro', 'Lucas Rocha', 'Mediano', true,
-        'Algumas anotações a lápis nas margens.', '16/11/2026'),
-    _ItemAluno('Kit Arduino Uno', 'Eletrônico', 'Ana Costa', 'Bom', false,
-        'Kit completo com cabos e protoboard.', '15/11/2026'),
-    _ItemAluno('Adaptador USB-C para HDMI', 'Itens gerais', 'Pedro Alves', 'Bom', false,
-        'Funciona com notebooks e tablets.', '14/11/2026'),
-  ];
+  List<_ItemAluno> _itens = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  // Itens que algum aluno disponibilizou (emprestado_por_aluno_id preenchido).
+  Future<void> _carregar() async {
+    try {
+      final produtos = await AdminService().produtos();
+      if (!mounted) return;
+      setState(() {
+        _itens = [
+          for (final p in produtos.where((p) => p['emprestado_por_aluno_id'] != null))
+            _ItemAluno(
+              p['nome'],
+              AdminService.tipos[p['tipo']] ?? p['tipo'],
+              p['dono_nome'],
+              AdminService.estados[p['estado']] ?? p['estado'],
+              p['emprestado'],
+              p['descricao'],
+              AdminService.formatarData(p['created_at']),
+            ),
+        ];
+      });
+    } on AppException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+    }
+  }
 
   List<_ItemAluno> get _filtrados {
     if (_filtroTipo == 'todos') return _itens;

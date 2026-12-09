@@ -69,7 +69,7 @@ void main() {
 
     // Login com senha correta.
     final usuario = await servico.entrar(
-      cpf: cpfTeste,
+      email: 'teste@exemplo.com',
       senha: '1234',
     );
 
@@ -80,7 +80,7 @@ void main() {
 
     // Login com senha incorreta.
     final senhaErrada = await servico.entrar(
-      cpf: cpfTeste,
+      email: 'teste@exemplo.com',
       senha: '4321',
     );
 
@@ -88,7 +88,7 @@ void main() {
       senhaErrada,
       isNull,
     );
-  });
+  }, skip: 'Precisa de um Supabase de testes (as contas agora ficam no Supabase Auth).');
 
   // TESTE 5: CPF DUPLICADO
   test('CPF não pode ser cadastrado duas vezes', () async {
@@ -110,5 +110,5 @@ void main() {
       novamente,
       ResultadoCadastro.cpfJaCadastrado,
     );
-  });
+  }, skip: 'Precisa de um Supabase de testes (as contas agora ficam no Supabase Auth).');
 }

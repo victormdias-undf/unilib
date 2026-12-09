@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/core/alunos.dart';
+import 'package:unilib/back_end/forum/forumservice.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _Comentario {
   final String autor;
@@ -17,52 +21,48 @@ class _Topico {
   const _Topico(this.nome, this.autor, this.data, this.tags, this.comentarios);
 }
 
-class ForumPage extends StatelessWidget {
+class ForumPage extends StatefulWidget {
   const ForumPage({super.key});
 
-  static const _topicos = <_Topico>[
-    _Topico(
-      'Sugestões para melhorar o acervo de tecnologia',
-      'Ana Costa',
-      '18/11/2026',
-      ['Sugestões', 'Biblioteca', 'Tecnologia e Wi-Fi'],
-      [
-        _Comentario('Lucas Rocha', 'Seria ótimo ter mais livros atualizados sobre Flutter e arquitetura mobile.', '18/11/2026 10:10'),
-        _Comentario('Maria Silva', 'Concordo! E também alguns exemplares sobre ciência de dados.', '18/11/2026 10:45'),
-        _Comentario('João Pereira', 'Poderiam incluir e-readers para empréstimo também.', '18/11/2026 11:02'),
-      ],
-    ),
-    _Topico(
-      'Dúvida sobre horário de devolução',
-      'Beatriz Lima',
-      '17/11/2026',
-      ['Dúvidas', 'Empréstimos'],
-      [
-        _Comentario('Pedro Alves', 'Acho que dá para devolver até o fechamento da biblioteca.', '17/11/2026 14:00'),
-        _Comentario('Ana Costa', 'No app aparece a data limite, mas seria bom mostrar o horário também.', '17/11/2026 14:18'),
-      ],
-    ),
-    _Topico(
-      'Elogio ao atendimento do balcão',
-      'Lucas Rocha',
-      '16/11/2026',
-      ['Elogios', 'Biblioteca'],
-      [
-        _Comentario('Maria Silva', 'Também tive uma ótima experiência essa semana!', '16/11/2026 09:30'),
-      ],
-    ),
-    _Topico(
-      'Reclamação: ruído nas salas de estudo',
-      'João Pereira',
-      '15/11/2026',
-      ['Reclamações', 'Salas de Estudo', 'Infraestrutura'],
-      [
-        _Comentario('Beatriz Lima', 'Percebi isso principalmente à tarde.', '15/11/2026 15:10'),
-        _Comentario('Carlos Nunes', 'Seria bom reforçar a sinalização de silêncio.', '15/11/2026 15:42'),
-        _Comentario('Ana Costa', 'Algumas salas precisam de manutenção nas portas também.', '15/11/2026 16:05'),
-      ],
-    ),
-  ];
+  @override
+  State<ForumPage> createState() => _ForumPageState();
+}
+
+class _ForumPageState extends State<ForumPage> {
+  List<_Topico> _topicos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  // shortcut: uma consulta de comentários por tópico; juntar numa só se o fórum crescer.
+  Future<void> _carregar() async {
+    try {
+      final forum = ForumService();
+      final topicos = await forum.listarTopicos();
+      final nomes = await nomesDosAlunos(Supabase.instance.client);
+      final lista = <_Topico>[];
+      for (final t in topicos) {
+        final comentarios = await forum.listarComentarios(t.id);
+        lista.add(_Topico(
+          t.titulo,
+          nomes[t.autorId] ?? '',
+          AdminService.formatarData(t.criadoEm.toIso8601String()),
+          t.tema.isEmpty ? [] : t.tema.split(', '),
+          [
+            for (final c in comentarios)
+              _Comentario(nomes[c.autorId] ?? '', c.texto, AdminService.formatarData(c.criadoEm.toIso8601String(), hora: true)),
+          ],
+        ));
+      }
+      if (!mounted) return;
+      setState(() => _topicos = lista);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

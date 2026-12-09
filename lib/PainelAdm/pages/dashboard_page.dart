@@ -1,8 +1,55 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'package:unilib/back_end/admin/admin_service.dart';
+import 'package:unilib/back_end/forum/forumservice.dart';
+import 'package:unilib/back_end/protocolo/protocolo_service.dart';
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  // Contagens mostradas nos cartões e na "Atenção rápida" ('-' enquanto carrega).
+  Map<String, String> _n = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final produtos = await AdminService().produtos();
+      final protocolos = await ProtocoloService().listarMeus();
+      final topicos = await ForumService().listarTopicos();
+      final alunos = await AdminService().totalAlunos();
+      final hoje = DateTime.now().toIso8601String().substring(0, 10);
+      final ontem = DateTime.now().subtract(const Duration(hours: 24));
+      final emprestados = produtos.where((p) => p['emprestado'] == true);
+      if (!mounted) return;
+      setState(() {
+        _n = {
+          'acervo': '${produtos.length}',
+          'emprestados': '${emprestados.length}',
+          'atrasados': '${emprestados.where((p) => (p['data_entrega'] as String).compareTo(hoje) < 0).length}',
+          'defeito': '${produtos.where((p) => p['estado'] != 'bom').length}',
+          'protocolos': '${protocolos.length}',
+          'protocolosNovos': '${protocolos.where((p) => p.criadoEm.isAfter(ontem)).length}',
+          'topicos': '${topicos.length}',
+          'acervoAlunos': '${produtos.where((p) => p['emprestado_por_aluno_id'] != null).length}',
+          'alunos': '$alunos',
+        };
+      });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  String _c(String chave) => _n[chave] ?? '-';
 
   @override
   Widget build(BuildContext context) {
@@ -24,22 +71,22 @@ class DashboardPage extends StatelessWidget {
                 childAspectRatio: wide ? 1.9 : 2.4,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                children: const [
-                  _StatCard('Itens no acervo', '248', Icons.inventory_2_outlined, AdminTheme.primary,
+                children: [
+                  _StatCard('Itens no acervo', _c('acervo'), Icons.inventory_2_outlined, AdminTheme.primary,
                       subtitle: 'Universidade + alunos'),
-                  _StatCard('Empréstimos ativos', '36', Icons.swap_horiz, Color(0xFF1565C0),
+                  _StatCard('Empréstimos ativos', _c('emprestados'), Icons.swap_horiz, const Color(0xFF1565C0),
                       subtitle: 'Itens com alunos'),
-                  _StatCard('Devoluções pendentes', '7', Icons.assignment_return_outlined, AdminTheme.warning,
-                      subtitle: '2 com prazo vencido'),
-                  _StatCard('Itens com defeito', '5', Icons.report_problem_outlined, AdminTheme.danger,
+                  _StatCard('Devoluções pendentes', _c('emprestados'), Icons.assignment_return_outlined, AdminTheme.warning,
+                      subtitle: '${_c('atrasados')} com prazo vencido'),
+                  _StatCard('Itens com defeito', _c('defeito'), Icons.report_problem_outlined, AdminTheme.danger,
                       subtitle: 'Necessitam atenção'),
-                  _StatCard('Protocolos recebidos', '12', Icons.description_outlined, Color(0xFF6A1B9A),
-                      subtitle: '4 novos hoje'),
-                  _StatCard('Tópicos no fórum', '18', Icons.forum_outlined, Color(0xFF00838F),
+                  _StatCard('Protocolos recebidos', _c('protocolos'), Icons.description_outlined, const Color(0xFF6A1B9A),
+                      subtitle: '${_c('protocolosNovos')} novos hoje'),
+                  _StatCard('Tópicos no fórum', _c('topicos'), Icons.forum_outlined, const Color(0xFF00838F),
                       subtitle: 'Atividade recente'),
-                  _StatCard('Acervo dos alunos', '41', Icons.groups_outlined, AdminTheme.success,
+                  _StatCard('Acervo dos alunos', _c('acervoAlunos'), Icons.groups_outlined, AdminTheme.success,
                       subtitle: 'Itens disponibilizados'),
-                  _StatCard('Alunos cadastrados', '320', Icons.school_outlined, AdminTheme.textMuted,
+                  _StatCard('Alunos cadastrados', _c('alunos'), Icons.school_outlined, AdminTheme.textMuted,
                       subtitle: 'Base ativa'),
                 ],
               );
@@ -191,10 +238,10 @@ class DashboardPage extends StatelessWidget {
           children: [
             const _SectionTitle('Atenção rápida', icon: Icons.notifications_active_outlined),
             const SizedBox(height: 12),
-            _alertTile('2 empréstimos com prazo vencido', 'Ver devoluções', AdminTheme.danger),
-            _alertTile('5 itens marcados com defeito', 'Revisar itens', AdminTheme.warning),
-            _alertTile('4 protocolos ainda não respondidos', 'Abrir protocolos', AdminTheme.primary),
-            _alertTile('3 novos itens no acervo dos alunos', 'Conferir acervo', AdminTheme.success),
+            _alertTile('${_c('atrasados')} empréstimos com prazo vencido', 'Ver devoluções', AdminTheme.danger),
+            _alertTile('${_c('defeito')} itens marcados com defeito', 'Revisar itens', AdminTheme.warning),
+            _alertTile('${_c('protocolosNovos')} protocolos recebidos nas últimas 24 h', 'Abrir protocolos', AdminTheme.primary),
+            _alertTile('${_c('acervoAlunos')} itens no acervo dos alunos', 'Conferir acervo', AdminTheme.success),
           ],
         ),
       ),
