@@ -8,7 +8,7 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-/// Também usada por main_admin.dart e Frontend/Giovanna/main_giovanna.dart.
+/// Também usada por main_admin.dart.
 Future<void> iniciarSupabase() async {
   WidgetsFlutterBinding.ensureInitialized();
 

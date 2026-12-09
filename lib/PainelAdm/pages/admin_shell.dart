@@ -48,7 +48,8 @@ class _AdminShellState extends State<AdminShell> {
   void _logout() {
     AuthService().sair();
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginAdminPage()),
+      // Theme: o painel também pode ser aberto pelo login do aluno (main.dart).
+      MaterialPageRoute(builder: (_) => Theme(data: AdminTheme.theme, child: const LoginAdminPage())),
       (_) => false,
     );
   }

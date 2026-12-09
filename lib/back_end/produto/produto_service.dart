@@ -85,6 +85,28 @@ class ProdutoService {
     }, 'Não foi possível atualizar os favoritos.');
   }
 
+  /// Item do acervo dos alunos, emprestado pelo aluno logado.
+  Future<void> cadastrarNoAcervo({
+    required String nome,
+    required String tipo,
+    required String estado,
+    required String descricao,
+  }) {
+    if (nome.trim().isEmpty) {
+      throw const AppException('Informe o nome do item.');
+    }
+    return executar(
+      () => _client.from('produtos').insert({
+        'nome': nome.trim(),
+        'tipo': tipo,
+        'estado': estado,
+        'descricao': descricao.trim(),
+        'emprestado_por_aluno_id': _client.auth.currentUser?.id,
+      }),
+      'Não foi possível cadastrar o item.',
+    );
+  }
+
   /// Pega o item emprestado até [dataEntrega] (função emprestar_produto).
   Future<void> reservar(String produtoId, DateTime dataEntrega) async {
     try {

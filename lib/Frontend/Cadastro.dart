@@ -98,7 +98,7 @@ class _CadastroPageState extends State<CadastroPage>{
               SizedBox(height: 50),
               Container(
                 width: double.infinity,
-                height: 600,
+                constraints: BoxConstraints(minHeight: 600),
                 decoration: BoxDecoration(
                   color: Color.fromRGBO(234, 232, 255, 1),
                 ),

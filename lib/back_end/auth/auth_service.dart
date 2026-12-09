@@ -46,6 +46,16 @@ class AuthService {
     }
   }
 
+  /// true se o usuário logado está em public.admins.
+  Future<bool> ehAdmin() async {
+    try {
+      await RelatorioService(client: _client).exigirAdmin();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> recuperarSenha(String email) {
     return executar(
       () => _client.auth.resetPasswordForEmail(email.trim()),

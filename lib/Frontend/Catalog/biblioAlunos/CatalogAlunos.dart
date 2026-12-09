@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ProdutoEspec.dart';
+import 'CadastrarItem.dart';
 import '../../../Assets/produto.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 import '../BibliotecaUniversidade/Catalog.dart';
@@ -14,6 +15,19 @@ class AcervoAlunosPage extends StatelessWidget {
     const String titleFont = "Irish";
     return Scaffold(
       backgroundColor: Colors.white,
+
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: secondaryColor,
+        tooltip: "Cadastrar item",
+        child: const Icon(Icons.add, color: Colors.white),
+        onPressed: () async {
+          final salvou = await Navigator.push<bool>(context, MaterialPageRoute(builder: (context) => const CadastrarItemPage()));
+          // Reabre a página para a lista buscar o item novo.
+          if (salvou == true && context.mounted) {
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AcervoAlunosPage()));
+          }
+        },
+      ),
 
       appBar: AppBar(
         backgroundColor: primaryColor,

@@ -5,6 +5,8 @@ import 'Catalog/BibliotecaUniversidade/Catalog.dart';
 import 'Cadastro.dart';
 
 import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/PainelAdm/pages/admin_shell.dart';
+import 'package:unilib/PainelAdm/theme.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 
 class LoginPage extends StatefulWidget {
@@ -22,8 +24,11 @@ class _LoginPageState extends State<LoginPage>{
 
     try {
       await AuthService().entrar(email: email, senha: pass);
+      final admin = await AuthService().ehAdmin();
       if (!mounted) return;
-      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,);
+      // Admin vai para o painel, com o tema do painel (este app usa outro).
+      final destino = admin ? Theme(data: AdminTheme.theme, child: const AdminShell()) : const BibliotecaPage();
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => destino,), (route) => false,);
     } on AppException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
