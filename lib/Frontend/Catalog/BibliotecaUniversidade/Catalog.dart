@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'ProdutoEspec.dart';
 import '../../../Assets/produto.dart';
+import '../../Login.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 import '../biblioAlunos/CatalogAlunos.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
 class BibliotecaPage extends StatelessWidget {
   const BibliotecaPage({super.key});
 
@@ -40,13 +42,16 @@ class BibliotecaPage extends StatelessWidget {
             onSelected: (opcao) {
               if (opcao == "Acervo Alunos") {
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AcervoAlunosPage()));
-              } else if (opcao != "Universidade") {
+              } else if(opcao == "Sair"){
+                AuthService().sair();
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPage()));
+              }else if (opcao != "Universidade") {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text("$opcao em breve"),
                   ),
                 );
-              }
+              } 
             },
             itemBuilder: (context) => [
               _menuItem("Universidade", Icons.account_balance, secondaryColor),
@@ -54,6 +59,7 @@ class BibliotecaPage extends StatelessWidget {
               _menuItem("Fórum", Icons.forum, secondaryColor),
               _menuItem("Protocolo", Icons.description, secondaryColor),
               _menuItem("Perfil", Icons.person, secondaryColor),
+              _menuItem("Sair", Icons.logout, secondaryColor),
             ],
           ),
 

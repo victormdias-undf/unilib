@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'ProdutoEspec.dart';
 import 'CadastrarItem.dart';
 import '../../../Assets/produto.dart';
+import '../../Login.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 import '../BibliotecaUniversidade/Catalog.dart';
 class AcervoAlunosPage extends StatelessWidget {
@@ -54,6 +56,9 @@ class AcervoAlunosPage extends StatelessWidget {
             onSelected: (opcao) {
               if (opcao == "Universidade") {
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BibliotecaPage()));
+              }else if(opcao == "Sair"){
+                AuthService().sair();
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPage()));
               } else if (opcao != "Acervo Alunos") {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -68,6 +73,7 @@ class AcervoAlunosPage extends StatelessWidget {
               _menuItem("Fórum", Icons.forum, secondaryColor),
               _menuItem("Protocolo", Icons.description, secondaryColor),
               _menuItem("Perfil", Icons.person, secondaryColor),
+              _menuItem("Sair", Icons.logout, secondaryColor),
             ],
           ),
 
