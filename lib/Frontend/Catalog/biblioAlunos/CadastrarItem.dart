@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 
-/// Aluno coloca um item seu no acervo. Volta com `true` quando salvou.
+/// Aluno coloca um item seu no acervo
 class CadastrarItemPage extends StatefulWidget {
   const CadastrarItemPage({super.key});
 
@@ -14,7 +14,7 @@ class _CadastrarItemPageState extends State<CadastrarItemPage> {
   static const Color primaryColor = Color(0xFFD8D6FF);
   static const Color secondaryColor = Color(0xFF6650A4);
 
-  // Mesmas categorias que aparecem no Acervo dos alunos.
+  // Mesmas categorias que aparecem no Acervo dos alunos
   static const _tipos = {
     'livro': 'Livros',
     'eletronico': 'Eletrônicos',

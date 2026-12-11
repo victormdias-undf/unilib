@@ -259,7 +259,7 @@ class BibliotecaPage extends StatelessWidget {
   Widget _item(String imagePath, String title, Produto produto, BuildContext context){
     return GestureDetector(
       onTap: (){
-        // o produto já vem do Supabase (ProdutoService.listar)
+        // o produto já vem do Supabase
         Navigator.push(context, MaterialPageRoute(builder: (context) =>  ProdutoPage(produto: produto,)));
 
       },

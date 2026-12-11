@@ -3,16 +3,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unilib/back_end/admin/relatorio_service.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 
-/// Login, cadastro e saída (Supabase Auth). A linha em public.alunos é
-/// criada pelo trigger handle_new_user com o cpf enviado em `data`.
+/// Aqui implementamos: Login, cadastro e saída (Supabase Auth).
 class AuthService {
   AuthService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
-  /// Cria a conta. Retorna true se já ficou logado; false se o Supabase
-  /// exige confirmação por e-mail antes do primeiro login.
+  /// Aqui ele cria a conta.
+  /// true se já ficou logado; 
+  /// false se o Supabase exigir confirmação por e-mail antes do primeiro login.
+  /// Aqui são métodos prontos do supabase auth, por isso não há uma interação direta com o banco
   Future<bool> cadastrar({
     required String email,
     required String cpf,
@@ -35,7 +36,8 @@ class AuthService {
     );
   }
 
-  /// Login do painel: só passa quem estiver em public.admins.
+  ///Login do painel: só passa quem for admin (Essa função é mais para demonsttração que de fato para uso, já  que a intenção
+  /// seria a biblioteca ter sua própria página de acesso)
   Future<void> entrarAdmin({required String email, required String senha}) async {
     await entrar(email: email, senha: senha);
     try {
@@ -46,7 +48,7 @@ class AuthService {
     }
   }
 
-  /// true se o usuário logado está em public.admins.
+  /// true se o usuário logado está na table pública de admins
   Future<bool> ehAdmin() async {
     try {
       await RelatorioService(client: _client).exigirAdmin();
@@ -55,6 +57,7 @@ class AuthService {
       return false;
     }
   }
+/// Aqui ele recupera a senha por email de recuperação de senha do próprio supabase
 
   Future<void> recuperarSenha(String email) {
     return executar(

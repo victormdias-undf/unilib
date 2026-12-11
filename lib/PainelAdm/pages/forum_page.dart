@@ -37,7 +37,6 @@ class _ForumPageState extends State<ForumPage> {
     _carregar();
   }
 
-  // shortcut: uma consulta de comentários por tópico; juntar numa só se o fórum crescer.
   Future<void> _carregar() async {
     try {
       final forum = ForumService();

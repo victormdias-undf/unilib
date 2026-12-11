@@ -1,11 +1,11 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 
-
+//Aqui tenos um dos requisitos do sistema: ter a parte do relatório com as informações devidas a bibilioteca
 class RelatorioService {
   RelatorioService({SupabaseClient? client}) : _client = client ?? Supabase.instance.client;
   final SupabaseClient _client;
-
+/// Função de "Segurança", só libera o relatório se o login ainda estiver válido e se for admin
  Future<String> exigirAdmin() async{
     final id = _client.auth.currentUser?.id;
     if(id == null){
@@ -17,6 +17,7 @@ class RelatorioService {
     }
     return id;
  }
+ //Esse pega os dados dos produtos que foram emprestados por alunos.
  Future<String> dadosAlunos() async{
   final emprestados = await _client.from("produtos").select("nome, emprestado_por_aluno_id").not("emprestado_por_aluno_id", "is", null);
   var produtos = "produtos emprestados por alunos: ";
@@ -26,7 +27,7 @@ class RelatorioService {
   return produtos;
  }
 
- // Estado dos produtos que a biblioteca emprestou (dono = Universidade).
+///Esse vê quais foram os produtos que ainda estão emprestados pela biblioteca
  Future<String> estadoProdutosEmprestados() async{
   final emprestados = await _client
       .from("produtos")
@@ -41,7 +42,7 @@ class RelatorioService {
   return produtos;
  }
 
- // Produtos da biblioteca que não estão no estado "bom".
+/// Quais produtos da biblioteca não estão em bom estado
  Future<String> produtosForaDoBomEstado() async{
   final ruins = await _client
       .from("produtos")
@@ -56,7 +57,7 @@ class RelatorioService {
   return produtos;
  }
 
- // Empréstimos da biblioteca com prazo vencido.
+/// Quais prazos venceram e ainda estão emprestados, ou seja, atrasados
  Future<String> emprestimosAtrasados() async{
   final hoje = DateTime.now().toIso8601String().substring(0, 10);
   final atrasados = await _client
@@ -73,7 +74,7 @@ class RelatorioService {
   return produtos;
  }
 
- // Tópicos do fórum com a quantidade de comentários de cada um.
+// tópicos do fórum com a quantidade de comentários
  Future<String> topicosForum() async{
   final topicos = await _client
       .from("topicos_forum")
@@ -91,7 +92,7 @@ class RelatorioService {
   return forum;
  }
 
- // Junta tudo em um único relatório para a biblioteca.
+ //  Esse fornece o relatório completo.
  Future<String> relatorioCompleto() async{
   await exigirAdmin();
 

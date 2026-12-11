@@ -26,7 +26,7 @@ class _LoginPageState extends State<LoginPage>{
       await AuthService().entrar(email: email, senha: pass);
       final admin = await AuthService().ehAdmin();
       if (!mounted) return;
-      // Admin vai para o painel, com o tema do painel (este app usa outro).
+      // Admin vai para o painel de admin, mas isso é apenas demonstrativo, o app se for lançado será dividido, a biblioteca só consegue acessar pelo login dela própio dela
       final destino = admin ? Theme(data: AdminTheme.theme, child: const AdminShell()) : const BibliotecaPage();
       Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => destino,), (route) => false,);
     } on AppException catch (e) {

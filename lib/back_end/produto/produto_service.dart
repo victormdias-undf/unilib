@@ -4,15 +4,14 @@ import 'package:unilib/Assets/produto.dart';
 import 'package:unilib/back_end/core/alunos.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 
-/// Back end do catálogo do aluno: itens da Universidade e do acervo dos
-/// alunos, favoritos e reserva (empréstimo).
+//Backend dos produtos
 class ProdutoService {
   ProdutoService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
-  /// Nome da categoria nas telas -> valor de produtos.tipo no banco.
+  //só traduz o nome na tela para o nome da tabela  no banco
   static const tipos = {
     'Livros': 'livro',
     'Eletrônicos': 'eletronico',
@@ -29,8 +28,7 @@ class ProdutoService {
   /// Imagem usada quando o item não tem foto no Storage.
   static const imagemPadrao = 'assets/teste.jpeg';
 
-  /// [daUniversidade]: true = itens da biblioteca (emprestado_por_aluno_id
-  /// nulo); false = acervo dos alunos. [categoria] usa os nomes de [tipos].
+//lista os produtos e separa se é da universidade ou não, e por categoria
   Future<List<Produto>> listar({required bool daUniversidade, String? categoria}) {
     return executar(() async {
       var consulta = _client.from('produtos').select();
@@ -49,7 +47,6 @@ class ProdutoService {
           id: p['id'] as String,
           nome: p['nome'] as String,
           descricao: p['descricao'] as String,
-          preco: 0, // não existe preço no banco
           imagem: caminho == null
               ? imagemPadrao
               : _client.storage.from('produtos').getPublicUrl(caminho),
@@ -62,7 +59,7 @@ class ProdutoService {
       }).toList();
     }, 'Não foi possível carregar os itens.');
   }
-
+// Verifica se o produto requisitado é favorito
   Future<bool> ehFavorito(String produtoId) {
     return executar(() async {
       final dado = await _client
@@ -74,7 +71,7 @@ class ProdutoService {
     }, 'Não foi possível carregar os favoritos.');
   }
 
-  /// aluno_id é preenchido pelo banco (default auth.uid()).
+/// Aqui ele insere o produto no item do usuário atual e relaciona com o produto final
   Future<void> favoritar(String produtoId, bool favoritar) {
     return executar(() async {
       if (favoritar) {
@@ -85,7 +82,7 @@ class ProdutoService {
     }, 'Não foi possível atualizar os favoritos.');
   }
 
-  /// Item do acervo dos alunos, emprestado pelo aluno logado.
+  /// Esse aqui ele cadastra o iem no acervo  dos alunos
   Future<void> cadastrarNoAcervo({
     required String nome,
     required String tipo,
@@ -107,7 +104,7 @@ class ProdutoService {
     );
   }
 
-  /// Pega o item emprestado até [dataEntrega] (função emprestar_produto).
+  /// Pega o item emprestado até a data de entrega
   Future<void> reservar(String produtoId, DateTime dataEntrega) async {
     try {
       await _client.rpc('emprestar_produto', params: {

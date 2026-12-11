@@ -35,9 +35,6 @@ class _ItensDefeitoPageState extends State<ItensDefeitoPage> {
   void _aviso(String texto) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
-
-  // Itens fora do estado "bom". O relato é a descrição do item (não há
-  // coluna de relato de defeito) e a data é a de cadastro.
   Future<void> _carregar() async {
     try {
       final produtos = await AdminService().produtos();
@@ -73,7 +70,6 @@ class _ItensDefeitoPageState extends State<ItensDefeitoPage> {
     }
   }
 
-  // Usa o relatório da biblioteca (RelatorioService).
   Future<void> _exportar() async {
     try {
       final relatorio = await RelatorioService().relatorioCompleto();

@@ -32,7 +32,7 @@ class _AcervoAlunosPageState extends State<AcervoAlunosPage> {
     _carregar();
   }
 
-  // Itens que algum aluno disponibilizou (emprestado_por_aluno_id preenchido).
+  // itens que algum aluno colocou para emprestar
   Future<void> _carregar() async {
     try {
       final produtos = await AdminService().produtos();

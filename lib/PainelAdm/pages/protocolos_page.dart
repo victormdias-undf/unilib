@@ -33,8 +33,7 @@ class _ProtocolosPageState extends State<ProtocolosPage> {
     _carregar();
   }
 
-  // Para o admin, o RLS devolve os protocolos de todos os alunos.
-  // "Novo" = enviado nas últimas 24 horas (a tabela não guarda se foi lido).
+
   Future<void> _carregar() async {
     try {
       final protocolos = await ProtocoloService().listarMeus();

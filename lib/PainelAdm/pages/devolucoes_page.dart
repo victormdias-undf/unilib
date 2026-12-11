@@ -32,7 +32,6 @@ class _DevolucoesPageState extends State<DevolucoesPage> {
     _carregar();
   }
 
-  // Itens emprestados agora (produtos.emprestado = true).
   Future<void> _carregar() async {
     try {
       final produtos = await AdminService().produtos();

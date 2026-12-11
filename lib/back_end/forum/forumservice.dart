@@ -4,14 +4,14 @@ import 'package:unilib/back_end/core/app_exception.dart';
 import 'comentario.dart';
 import 'topico.dart';
 
-/// Back end do Fórum: tópicos (com palavras relacionadas) e comentários.
+/// Esse aqui coordena o fórum 
 class ForumService {
   ForumService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
-  /// Tópicos do mais novo para o mais antigo, com total de comentários.
+/// Lista os tópicos do mais novo para o mais antigo + o  total de comentários
   Future<List<Topico>> listarTopicos() {
     return executar(() async {
       final dados = await _client
@@ -22,7 +22,7 @@ class ForumService {
     }, 'Não foi possível carregar os tópicos.');
   }
 
-  /// Comentários de um tópico, em ordem de envio.
+/// Lista os comentários de um tópico em ordem de envio
   Future<List<Comentario>> listarComentarios(String topicoId) {
     return executar(() async {
       final dados = await _client

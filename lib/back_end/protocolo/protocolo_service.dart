@@ -3,8 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 import 'protocolo.dart';
 
-/// Back end do Protocolo (item 4): mensagem do aluno para a universidade,
-/// com título e descrição.
+// Aqui funciona o protocolo, a mensagem  direta do aluno para a biblioteca
 class ProtocoloService {
   ProtocoloService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
@@ -22,7 +21,7 @@ class ProtocoloService {
     return id;
   }
 
-  /// Registra um protocolo.
+  /// Registra um protocolo
   Future<Protocolo> enviar({
     required String titulo,
     required String descricao,
@@ -46,7 +45,7 @@ class ProtocoloService {
     }
 
     return executar(() async {
-      // aluno_id e created_at são definidos pelo banco.
+      // aluno_id e created_at já são colocados pelo banco
       final dado = await _client
           .from('protocolos')
           .insert({
@@ -59,8 +58,8 @@ class ProtocoloService {
     }, 'Não foi possível enviar o protocolo.');
   }
 
-  /// Protocolos do usuário logado, do mais novo para o mais antigo.
-  /// Para um admin, o RLS devolve os protocolos de todos os alunos.
+  /// Lista dos protocolos do usuário logado do mais novo para o mais antigo
+  /// para o admin o RLS devolve os protocolos de todos os alunos
   Future<List<Protocolo>> listarMeus() {
     _exigirLogin();
     return executar(() async {

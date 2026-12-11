@@ -3,8 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unilib/back_end/core/alunos.dart';
 import 'package:unilib/back_end/core/app_exception.dart';
 
-/// Back end do Painel Administrativo. As permissões de admin vêm da
-/// migration 20261209000100_admin_permissoes.sql (função eh_admin()).
+// Aqui é definido o funcionamento todas as funções possíveis do admin (biblioteca).
 class AdminService {
   AdminService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
@@ -24,7 +23,7 @@ class AdminService {
     'pessimo': 'Péssimo',
   };
 
-  /// "2026-11-18T09:12:00Z" -> "18/11/2026" (ou "18/11/2026 09:12" com [hora]).
+// Essa função é para definir a data da forma UTC (pegada do computador), para como é lido para nossa linguagem
   static String formatarData(String iso, {bool hora = false}) {
     final d = DateTime.parse(iso).toLocal();
     String dois(int n) => n.toString().padLeft(2, '0');
@@ -32,8 +31,9 @@ class AdminService {
     return hora ? '$data ${dois(d.hour)}:${dois(d.minute)}' : data;
   }
 
-  /// Todos os produtos, com 'aluno_nome' (quem pegou) e 'dono_nome'
-  /// (aluno que disponibilizou; vazio = Universidade).
+// Essa função lista os produtos e indica organiza a table como forma de organizar se o produto foi emprestado 
+/// por aluno ou não (será vazio se for emprestado pela universidade)
+
   Future<List<Map<String, dynamic>>> produtos() {
     return executar(() async {
       final dados = await _client.from('produtos').select().order('created_at', ascending: false);
@@ -48,12 +48,12 @@ class AdminService {
       ];
     }, 'Não foi possível carregar os itens.');
   }
-
+// Total de alunos registrados
   Future<int> totalAlunos() {
     return executar(() => _client.from('alunos').count(), 'Não foi possível contar os alunos.');
   }
 
-  /// Item da Universidade (emprestado_por_aluno_id fica nulo).
+/// Aqui registramos os items da universidade, caso em chegada de novos items
   Future<void> registrarItem({
     required String nome,
     required String tipo,
@@ -73,7 +73,7 @@ class AdminService {
       'Não foi possível registrar o item.',
     );
   }
-
+/// Em caso de devolução, temos uma atualização para que o produto seja marcado como devolvido
   Future<void> devolver(String produtoId) {
     return executar(
       () => _client.rpc('devolver_produto', params: {'p_produto_id': produtoId}),
@@ -81,7 +81,7 @@ class AdminService {
     );
   }
 
-  /// Item consertado: volta ao estado "bom".
+/// Se o admin marcar como resolvido o estado de um produto antes danificado, esse produto é marcado como "bom" novamente
   Future<void> marcarResolvido(String produtoId) {
     return executar(
       () => _client.from('produtos').update({'estado': 'bom'}).eq('id', produtoId),

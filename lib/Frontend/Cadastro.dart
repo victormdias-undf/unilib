@@ -28,9 +28,6 @@ class _CadastroPageState extends State<CadastroPage>{
     temLetra = RegExp(r'[a-z]').hasMatch(senha);
   });
 }
-  void RecuperarSenha(){
-    print("MeuFi Aguente");
-  }
   bool get camposValidos {
   final cpf = cpfController.text.replaceAll(RegExp(r'\D'), '');
   final senha = passController.text;
@@ -45,7 +42,7 @@ class _CadastroPageState extends State<CadastroPage>{
       if (logado) {
         Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,);
       } else {
-        // Projeto com "Confirm email" ligado: o login só funciona depois de confirmar.
+        // Essa mensagem é caso precise confirmar email,está ativo no supabase essa função
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.")));
         Navigator.push(context,MaterialPageRoute( builder: (context) => const LoginPage(),),);
       }

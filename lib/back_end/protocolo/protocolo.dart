@@ -1,3 +1,5 @@
+// Entity do protocolo
+
 class Protocolo {
   const Protocolo({
     required this.id,
@@ -13,7 +15,7 @@ class Protocolo {
   final String descricao;
   final DateTime criadoEm;
 
-  // Colunas reais da tabela protocolos: aluno_id, mensagem e created_at.
+
   factory Protocolo.fromMap(Map<String, dynamic> map) {
     return Protocolo(
       id: map['id'] as String,

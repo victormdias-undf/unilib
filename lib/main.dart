@@ -8,15 +8,13 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-/// Também usada por main_admin.dart.
+/// Também usada por main_admin.dart
 Future<void> iniciarSupabase() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Carrega as variáveis do arquivo .env (URL e Publishable_Key).
+  // Carrega as variáveis do arquivo .env (URL e Publishable_Key)
   await dotenv.load(fileName: '.env');
 
-  // Inicializa o Supabase; depois disso, Supabase.instance.client
-  // fica disponível em todo o app (ex.: ProtocoloService).
   await Supabase.initialize(
     url: dotenv.env['URL']!,
     publishableKey: dotenv.env['Publishable_Key']!,

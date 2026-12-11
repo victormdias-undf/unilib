@@ -1,4 +1,5 @@
-
+// Entity para o comentário do fórum
+// Relacionada com o topico
 class Comentario {
   const Comentario({
     required this.id,

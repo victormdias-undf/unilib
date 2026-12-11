@@ -12,7 +12,6 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  // Contagens mostradas nos cartões e na "Atenção rápida" ('-' enquanto carrega).
   Map<String, String> _n = {};
 
   @override

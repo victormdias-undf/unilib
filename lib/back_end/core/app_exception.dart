@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Erro com mensagem pronta para exibir ao usuário no front end.
+///  Aqui é para caso dê um erro, possa ser exibido essa mensagem no front
 class AppException implements Exception {
   const AppException(this.mensagem, [this.causa]);
 
@@ -11,7 +11,7 @@ class AppException implements Exception {
   String toString() => mensagem;
 }
 
-/// Executa [acao] e converte qualquer falha do Supabase em [AppException].
+/// Executa uma função e retorna a mensagem de erro.
 Future<T> executar<T>(Future<T> Function() acao, String mensagemErro) async {
   try {
     return await acao();

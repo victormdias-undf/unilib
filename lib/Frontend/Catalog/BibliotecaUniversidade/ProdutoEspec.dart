@@ -44,7 +44,7 @@ class _ProdutoPageState extends State<ProdutoPage> {
       helpText: "Devolver até",
       initialDate: hoje.add(const Duration(days: 7)),
       firstDate: hoje,
-      lastDate: hoje.add(const Duration(days: 90)), // shortcut: prazo máximo fixo; trocar se a biblioteca definir uma regra
+      lastDate: hoje.add(const Duration(days: 90)),
     );
     if (data == null) return;
     try {

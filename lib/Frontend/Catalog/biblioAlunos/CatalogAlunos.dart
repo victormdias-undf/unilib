@@ -24,7 +24,7 @@ class AcervoAlunosPage extends StatelessWidget {
         child: const Icon(Icons.add, color: Colors.white),
         onPressed: () async {
           final salvou = await Navigator.push<bool>(context, MaterialPageRoute(builder: (context) => const CadastrarItemPage()));
-          // Reabre a página para a lista buscar o item novo.
+          // Reabre a página para a lista buscar o item novo
           if (salvou == true && context.mounted) {
             Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AcervoAlunosPage()));
           }
