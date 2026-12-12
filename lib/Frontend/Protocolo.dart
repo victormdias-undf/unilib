@@ -5,6 +5,10 @@ import 'Catalog/BibliotecaUniversidade/Catalog.dart';
 import 'Catalog/biblioAlunos/CatalogAlunos.dart';
 import 'Perfil.dart';
 import 'Forum.dart';
+import 'Login.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
+import 'package:unilib/back_end/protocolo/protocolo_service.dart';
 
 const Color primaryColor = Color(0xFFD8D6FF);
 const Color secondaryColor = Color(0xFF6650A4);
@@ -33,18 +37,20 @@ PopupMenuItem<String> _menuItem(
 
 void _navegarMenu(BuildContext context, String opcao) {
   if (opcao == 'Universidade') {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) => const BibliotecaPage(),
       ),
+      (route) => false,
     );
   } else if (opcao == 'Acervo Alunos') {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) => const AcervoAlunosPage(),
       ),
+      (route) => false,
     );
   } else if (opcao == 'Fórum') {
     Navigator.pushReplacement(
@@ -54,7 +60,7 @@ void _navegarMenu(BuildContext context, String opcao) {
       ),
     );
   } else if (opcao == 'Perfil') {
-    Navigator.push(
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => const PerfilPage(),
@@ -66,6 +72,15 @@ void _navegarMenu(BuildContext context, String opcao) {
       MaterialPageRoute(
         builder: (_) => const ProtocoloPage(),
       ),
+    );
+  } else if (opcao == 'Sair') {
+    AuthService().sair();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginPage(),
+      ),
+      (route) => false,
     );
   }
 }
@@ -85,6 +100,7 @@ Widget _menuProtocolo(BuildContext context) {
       _menuItem('Fórum', Icons.forum, secondaryColor),
       _menuItem('Protocolo', Icons.description, secondaryColor),
       _menuItem('Perfil', Icons.person, secondaryColor),
+      _menuItem('Sair', Icons.logout, secondaryColor),
     ],
   );
 }
@@ -122,6 +138,21 @@ class _ProtocoloPageState extends State<ProtocoloPage> {
       );
       return;
     }
+
+    try {
+      await ProtocoloService().enviar(
+        titulo: tituloController.text,
+        descricao: descricaoController.text,
+      );
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
+      return;
+    }
+
+    if (!mounted) return;
 
     await showDialog<void>(
       context: context,

@@ -15,7 +15,7 @@ insert into auth.users (
     confirmation_token, recovery_token, email_change_token_new, email_change
 )
 select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated',
-       u.email, crypt('Senha123', gen_salt('bf')), now(),
+       u.email, extensions.crypt('Senha123', extensions.gen_salt('bf')), now(),
        '{"provider":"email","providers":["email"]}',
        jsonb_build_object('cpf', u.cpf, 'nome', u.nome), now(), now(),
        '', '', '', ''
@@ -66,11 +66,17 @@ insert into public.favoritos (aluno_id, produto_id) values
 on conflict do nothing;
 
 -- 3. Fórum
-insert into public.topicos_forum (id, nome, aluno_id) values
-    ('c0000000-0000-0000-0000-000000000001', 'Wi-Fi da biblioteca cai toda hora',      'a0000000-0000-0000-0000-000000000001'),
-    ('c0000000-0000-0000-0000-000000000002', 'Grupo de estudos para a prova de Cálculo', 'a0000000-0000-0000-0000-000000000002'),
-    ('c0000000-0000-0000-0000-000000000003', 'Sugestão: abrir a biblioteca aos sábados', 'a0000000-0000-0000-0000-000000000003')
-on conflict (id) do nothing;
+insert into public.topicos_forum (id, nome, descricao, aluno_id) values
+    ('c0000000-0000-0000-0000-000000000001', 'Wi-Fi da biblioteca cai toda hora',
+     'Desde a semana passada o Wi-Fi da biblioteca desconecta a cada poucos minutos, principalmente à tarde. Fica difícil usar o computador para pesquisar ou baixar material. Mais alguém está com esse problema?',
+     'a0000000-0000-0000-0000-000000000001'),
+    ('c0000000-0000-0000-0000-000000000002', 'Grupo de estudos para a prova de Cálculo',
+     'Estou montando um grupo para estudar para a P2 de Cálculo I. A ideia é nos encontrarmos na sala de estudos da biblioteca às terças e quintas, depois da aula. Quem quiser participar, comenta aqui!',
+     'a0000000-0000-0000-0000-000000000002'),
+    ('c0000000-0000-0000-0000-000000000003', 'Sugestão: abrir a biblioteca aos sábados',
+     'Muita gente trabalha durante a semana e só consegue estudar no fim de semana. Seria ótimo se a biblioteca abrisse aos sábados de manhã, pelo menos em época de provas. O que vocês acham?',
+     'a0000000-0000-0000-0000-000000000003')
+on conflict (id) do update set descricao = excluded.descricao;
 
 insert into public.topico_palavras (topico_id, palavra_id)
 select t.topico_id::uuid, p.id

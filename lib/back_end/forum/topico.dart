@@ -7,12 +7,14 @@ class Topico {
     required this.titulo,
     required this.tema,
     required this.criadoEm,
+    this.descricao = '',
     this.totalComentarios = 0,
   });
 
   final String id;
   final String autorId;
   final String titulo;
+  final String descricao;
 
   final String tema;
   final DateTime criadoEm;
@@ -35,6 +37,7 @@ class Topico {
       id: map['id'] as String,
       autorId: map['aluno_id'] as String,
       titulo: map['nome'] as String,
+      descricao: map['descricao'] as String? ?? '',
       tema: palavras.join(', '),
       criadoEm: DateTime.parse(map['created_at'] as String).toLocal(),
       totalComentarios: total,

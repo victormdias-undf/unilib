@@ -4,12 +4,10 @@ import '../../../Assets/produto.dart';
 import '../../Login.dart';
 import 'package:unilib/back_end/produto/produto_service.dart';
 import '../biblioAlunos/CatalogAlunos.dart';
-//<<<<<<< HEAD
 import 'package:unilib/back_end/auth/auth_service.dart';
-//=======
 import '../../Forum.dart';
 import '../../Protocolo.dart';
-//>>>>>>> 9c03b21 (Adição Forum e protocolo)
+import '../../Perfil.dart';
 class BibliotecaPage extends StatelessWidget {
   const BibliotecaPage({super.key});
 
@@ -47,12 +45,9 @@ class BibliotecaPage extends StatelessWidget {
             onSelected: (opcao) {
               if (opcao == "Acervo Alunos") {
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AcervoAlunosPage()));
-//<<<<<<< HEAD
               } else if(opcao == "Sair"){
                 AuthService().sair();
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPage()));
-              }else if (opcao != "Universidade") {
-//=======
               } else if (opcao == "Fórum") {
                 Navigator.push(
                   context,
@@ -60,16 +55,6 @@ class BibliotecaPage extends StatelessWidget {
                     builder: (context) => const ForumPage(),
                   ),
                 );
-              } else if (opcao != "Universidade") {
-//>>>>>>> 9c03b21 (Adição Forum e protocolo)
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text("$opcao em breve"),
-                  ),
-                );
-//<<<<<<< HEAD
-              } 
-//=======
               } else if (opcao == "Protocolo") {
                   Navigator.push(
                     context,
@@ -77,8 +62,20 @@ class BibliotecaPage extends StatelessWidget {
                       builder: (context) => const ProtocoloPage(),
                     ),
                   );
-                }
-//>>>>>>> 9c03b21 (Adição Forum e protocolo)
+              } else if (opcao == "Perfil") {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const PerfilPage(),
+                    ),
+                  );
+              } else if (opcao != "Universidade") {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text("$opcao em breve"),
+                  ),
+                );
+              }
             },
             itemBuilder: (context) => [
               _menuItem("Universidade", Icons.account_balance, secondaryColor),

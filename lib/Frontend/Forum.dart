@@ -5,6 +5,10 @@ import 'Catalog/BibliotecaUniversidade/Catalog.dart';
 import 'Catalog/biblioAlunos/CatalogAlunos.dart';
 import 'Perfil.dart';
 import 'Protocolo.dart';
+import 'Login.dart';
+import 'package:unilib/back_end/auth/auth_service.dart';
+import 'package:unilib/back_end/core/app_exception.dart';
+import 'package:unilib/back_end/forum/forumservice.dart';
 
 const Color primaryColor = Color(0xFFD8D6FF);
 const Color secondaryColor = Color(0xFF6650A4);
@@ -35,18 +39,20 @@ PopupMenuItem<String> _menuItem(
 
 void _navegarMenu(BuildContext context, String opcao) {
   if (opcao == 'Universidade') {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) => const BibliotecaPage(),
       ),
+      (route) => false,
     );
   } else if (opcao == 'Acervo Alunos') {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) => const AcervoAlunosPage(),
       ),
+      (route) => false,
     );
   } else if (opcao == 'Fórum') {
     Navigator.pushReplacement(
@@ -56,7 +62,7 @@ void _navegarMenu(BuildContext context, String opcao) {
       ),
     );
   } else if (opcao == 'Perfil') {
-    Navigator.push(
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => const PerfilPage(),
@@ -68,6 +74,15 @@ void _navegarMenu(BuildContext context, String opcao) {
       MaterialPageRoute(
         builder: (context) => const ProtocoloPage(),
       ),
+    );
+  } else if (opcao == 'Sair') {
+    AuthService().sair();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginPage(),
+      ),
+      (route) => false,
     );
   }
   }
@@ -88,6 +103,7 @@ Widget _menuForum(BuildContext context) {
       _menuItem('Fórum', Icons.forum, secondaryColor),
       _menuItem('Protocolo', Icons.description, secondaryColor),
       _menuItem('Perfil', Icons.person, secondaryColor),
+      _menuItem('Sair', Icons.logout, secondaryColor),
     ],
   );
 }
@@ -107,18 +123,103 @@ class _ForumPageState extends State<ForumPage> {
   final TextEditingController pesquisaController =
       TextEditingController();
 
-  final List<Map<String, String>> publicacoes = [
-    {
-      'titulo': 'Título',
-      'tema': 'Tema',
-    },
-    {
-      'titulo': 'Título',
-      'tema': 'Tema',
-    },
-  ];
+  List<Map<String, String>> publicacoes = [];
 
   String pesquisa = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarTopicos();
+  }
+
+  Future<void> _criarTopico() async {
+    final tituloController = TextEditingController();
+    final descricaoController = TextEditingController();
+    int? palavraId;
+    Map<int, String> temas = {};
+    try {
+      temas = await ForumService().listarPalavras();
+    } catch (_) {}
+    if (!mounted) return;
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Nova publicação'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: tituloController,
+              decoration: const InputDecoration(hintText: 'Título'),
+            ),
+            TextField(
+              controller: descricaoController,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(hintText: 'Sobre o que é o tópico?'),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<int>(
+              hint: const Text('Tema'),
+              items: temas.entries
+                  .map((t) => DropdownMenuItem(value: t.key, child: Text(t.value)))
+                  .toList(),
+              onChanged: (valor) => palavraId = valor,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () async {
+              try {
+                await ForumService().criarTopico(
+                  nome: tituloController.text,
+                  descricao: descricaoController.text,
+                  palavraId: palavraId,
+                );
+                if (!dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                _carregarTopicos();
+              } on AppException catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(e.mensagem)),
+                );
+              }
+            },
+            child: const Text('Publicar'),
+          ),
+        ],
+      ),
+    );
+    // Sem dispose aqui: showDialog retorna antes da animação de saída terminar,
+    // e o diálogo ainda redesenha os TextFields (ex.: botão voltar fecha o teclado).
+  }
+
+  // Busca os tópicos do banco
+  void _carregarTopicos() {
+    ForumService().listarTopicos().then((topicos) {
+      if (!mounted) return;
+      setState(() {
+        publicacoes = [
+          for (final t in topicos)
+            {'id': t.id, 'titulo': t.titulo, 'tema': t.tema, 'descricao': t.descricao},
+        ];
+      });
+    }).catchError((e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -224,8 +325,10 @@ class _ForumPageState extends State<ForumPage> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => ForumDetalhesPage(
+                          topicoId: publicacao['id']!,
                           titulo: publicacao['titulo']!,
                           tema: publicacao['tema']!,
+                          descricao: publicacao['descricao']!,
                         ),
                       ),
                     );
@@ -243,20 +346,6 @@ class _ForumPageState extends State<ForumPage> {
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 115,
-                          height: 145,
-                          decoration: BoxDecoration(
-                            color: primaryColor,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Icon(
-                            Icons.image,
-                            size: 40,
-                            color: secondaryColor,
-                          ),
-                        ),
-                        const SizedBox(width: 20),
                         Expanded(
                           child: Column(
                             crossAxisAlignment:
@@ -296,13 +385,7 @@ class _ForumPageState extends State<ForumPage> {
       floatingActionButton: FloatingActionButton(
         backgroundColor: primaryColor,
         foregroundColor: secondaryColor,
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Criação de publicação em breve'),
-            ),
-          );
-        },
+        onPressed: _criarTopico,
         child: const Icon(Icons.add),
       ),
     );
@@ -314,13 +397,17 @@ class _ForumPageState extends State<ForumPage> {
 // ===============================
 
 class ForumDetalhesPage extends StatefulWidget {
+  final String topicoId;
   final String titulo;
   final String tema;
+  final String descricao;
 
   const ForumDetalhesPage({
     super.key,
+    required this.topicoId,
     required this.titulo,
     required this.tema,
+    required this.descricao,
   });
 
   @override
@@ -335,15 +422,39 @@ class _ForumDetalhesPageState extends State<ForumDetalhesPage> {
   final List<String> comentarios = [];
 
   @override
+  void initState() {
+    super.initState();
+    // Carrega os comentários que já existem no tópico
+    ForumService().listarComentarios(widget.topicoId).then((lista) {
+      if (!mounted) return;
+      setState(() {
+        comentarios.addAll(lista.map((c) => c.texto));
+      });
+    }).catchError((_) {});
+  }
+
+  @override
   void dispose() {
     comentarioController.dispose();
     super.dispose();
   }
 
-  void adicionarComentario() {
+  Future<void> adicionarComentario() async {
     final texto = comentarioController.text.trim();
 
     if (texto.isEmpty) return;
+
+    try {
+      await ForumService().comentar(widget.topicoId, texto);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
+      return;
+    }
+
+    if (!mounted) return;
 
     setState(() {
       comentarios.add(texto);
@@ -410,24 +521,6 @@ class _ForumDetalhesPageState extends State<ForumDetalhesPage> {
 
             Container(
               width: double.infinity,
-              height: 230,
-              color: primaryColor,
-              child: const Center(
-                child: Text(
-                  'Foto caso desejado',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 27,
-                    color: secondaryColor,
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Container(
-              width: double.infinity,
               constraints: const BoxConstraints(
                 minHeight: 180,
               ),
@@ -438,12 +531,11 @@ class _ForumDetalhesPageState extends State<ForumDetalhesPage> {
                   color: Colors.grey.withOpacity(0.2),
                 ),
               ),
-              child: const Text(
-                'Texto...',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontStyle: FontStyle.italic,
-                  color: Colors.grey,
+              child: Text(
+                widget.descricao,
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Colors.black87,
                 ),
               ),
             ),
