@@ -26,7 +26,7 @@ class ProdutoService {
   };
 
   /// Imagem usada quando o item não tem foto no Storage.
-  static const imagemPadrao = 'assets/teste.jpeg';
+  static const imagemPadrao = 'assets/placeholder.png';
 
 //lista os produtos e separa se é da universidade ou não, e por categoria
   Future<List<Produto>> listar({required bool daUniversidade, String? categoria}) {

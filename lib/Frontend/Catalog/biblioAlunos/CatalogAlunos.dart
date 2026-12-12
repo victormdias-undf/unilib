@@ -16,7 +16,7 @@ class AcervoAlunosPage extends StatelessWidget {
   Widget build(BuildContext context) {
     const Color primaryColor = Color(0xFFD8D6FF);
     const Color secondaryColor = Color(0xFF6650A4);
-    const Color placeholderColor = Color(0xFFA7A1A1);
+    const Color placeholderColor = Color.fromARGB(255, 167, 150, 239);
     const String titleFont = "Irish";
     return Scaffold(
       backgroundColor: Colors.white,

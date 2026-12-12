@@ -98,7 +98,7 @@ class PerfilService {
       nome: p['nome'] as String,
       descricao: p['descricao'] as String,
       imagem: caminho == null
-          ? 'assets/teste.jpeg'
+          ? 'assets/placeholder.png'
           : _client.storage.from('produtos').getPublicUrl(caminho),
       estado: _estados[p['estado']] ?? p['estado'] as String,
       quantidade: 1,
