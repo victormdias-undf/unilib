@@ -183,9 +183,9 @@ class BibliotecaPage extends StatelessWidget {
           // Lista de categorias
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(
+              padding: EdgeInsets.only(
                 top: 8,
-                bottom: 16,
+                bottom: 16 + MediaQuery.of(context).padding.bottom,
               ),
 
               children: [

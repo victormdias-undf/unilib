@@ -67,6 +67,7 @@ class _LoginPageState extends State<LoginPage>{
     return Scaffold(
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(

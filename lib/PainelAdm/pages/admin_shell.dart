@@ -73,7 +73,7 @@ class _AdminShellState extends State<AdminShell> {
                       key: ValueKey(_selected),
                       color: AdminTheme.background,
                       alignment: Alignment.topLeft,
-                      child: _items[_selected].page,
+                      child: SafeArea(top: false, child: _items[_selected].page),
                     ),
                   ),
                 ),
