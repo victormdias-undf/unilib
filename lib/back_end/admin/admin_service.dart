@@ -74,9 +74,12 @@ class AdminService {
     );
   }
 /// Em caso de devolução, temos uma atualização para que o produto seja marcado como devolvido
-  Future<void> devolver(String produtoId) {
+  Future<void> devolver(String produtoId, String estado) {
     return executar(
-      () => _client.rpc('devolver_produto', params: {'p_produto_id': produtoId}),
+      () async {
+        await _client.rpc('devolver_produto', params: {'p_produto_id': produtoId});
+        await _client.from('produtos').update({'estado': estado}).eq('id', produtoId);
+      },
       'Não foi possível registrar a devolução.',
     );
   }

@@ -92,28 +92,7 @@ class _DashboardPageState extends State<DashboardPage> {
             },
           ),
           const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth > 900;
-              if (wide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: _recentActivity()),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 2, child: _quickAlerts()),
-                  ],
-                );
-              }
-              return Column(
-                children: [
-                  _recentActivity(),
-                  const SizedBox(height: 14),
-                  _quickAlerts(),
-                ],
-              );
-            },
-          ),
+          _quickAlerts(),
         ],
       ),
     );
@@ -174,56 +153,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _recentActivity() {
-    final items = const [
-      ('Protocolo recebido: "Solicitação de renovação"', 'Há 10 min · Maria Silva', Icons.description_outlined),
-      ('Novo item no acervo dos alunos', 'Há 35 min · Calculadora científica', Icons.groups_outlined),
-      ('Comentário em "Sugestões para a biblioteca"', 'Há 1 h · Fórum', Icons.forum_outlined),
-      ('Devolução registrada: "Cálculo Vol. 1"', 'Há 2 h · Empréstimos', Icons.assignment_return_outlined),
-      ('Item sinalizado com defeito: "Projetor Epson"', 'Ontem · Manutenção', Icons.report_problem_outlined),
-    ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _SectionTitle('Atividades recentes', icon: Icons.history),
-            const SizedBox(height: 12),
-            ...items.map((e) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AdminTheme.surfaceAlt,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(e.$3, color: AdminTheme.primary, size: 18),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(e.$1, style: const TextStyle(fontWeight: FontWeight.w600, color: AdminTheme.text)),
-                            const SizedBox(height: 2),
-                            Text(e.$2, style: const TextStyle(fontSize: 12, color: AdminTheme.textMuted)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                )),
-          ],
-        ),
       ),
     );
   }

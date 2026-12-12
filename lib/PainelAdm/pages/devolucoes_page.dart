@@ -57,8 +57,22 @@ class _DevolucoesPageState extends State<DevolucoesPage> {
   }
 
   Future<void> _registrar(int index) async {
+    final estado = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text('Em que estado "${_itens[index].item}" foi devolvido?'),
+        children: [
+          for (final e in AdminService.estados.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, e.key),
+              child: Text(e.value),
+            ),
+        ],
+      ),
+    );
+    if (estado == null || !mounted) return;
     try {
-      await AdminService().devolver(_itens[index].id);
+      await AdminService().devolver(_itens[index].id, estado);
     } on AppException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
       return;

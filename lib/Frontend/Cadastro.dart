@@ -10,6 +10,7 @@ class CadastroPage extends StatefulWidget {
   State<CadastroPage> createState() => _CadastroPageState();
 }
 class _CadastroPageState extends State<CadastroPage>{
+  final nomeController = TextEditingController();
   final cpfController = TextEditingController();
   final emailController = TextEditingController();
   final passController = TextEditingController();
@@ -33,11 +34,11 @@ class _CadastroPageState extends State<CadastroPage>{
   final senha = passController.text;
   final confirmaSenha = confirmPassController.text;
 
-  return cpf.length == 11 && emailController.text.trim().contains('@') && senha.length >= 8 && confirmaSenha == senha;
+  return nomeController.text.trim().contains(' ') && cpf.length == 11 && emailController.text.trim().contains('@') && senha.length >= 8 && confirmaSenha == senha;
   }
   Future<void> CriarConta() async {
     try {
-      final logado = await AuthService().cadastrar(email: emailController.text, cpf: cpfController.text, senha: passController.text);
+      final logado = await AuthService().cadastrar(nome: nomeController.text, email: emailController.text, cpf: cpfController.text, senha: passController.text);
       if (!mounted) return;
       if (logado) {
         Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BibliotecaPage(),), (route) => false,);
@@ -53,6 +54,7 @@ class _CadastroPageState extends State<CadastroPage>{
   }
   @override
   void dispose(){
+    nomeController.dispose();
     cpfController.dispose();
     emailController.dispose();
     passController.dispose();
@@ -130,6 +132,19 @@ class _CadastroPageState extends State<CadastroPage>{
                         padding: EdgeInsetsGeometry.all(20),
                         child: Column(
                           children: [
+                            TextField(
+                              controller: nomeController,
+                              textCapitalization: TextCapitalization.words,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                labelText: "Nome completo",
+                                hintText: 'Seu nome e sobrenome',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 10),
                             TextField(
                               keyboardType: TextInputType.number,
                               inputFormatters: [cpfFormatter],

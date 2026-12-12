@@ -15,6 +15,7 @@ class AuthService {
   /// false se o Supabase exigir confirmação por e-mail antes do primeiro login.
   /// Aqui são métodos prontos do supabase auth, por isso não há uma interação direta com o banco
   Future<bool> cadastrar({
+    required String nome,
     required String email,
     required String cpf,
     required String senha,
@@ -23,7 +24,7 @@ class AuthService {
       final resposta = await _client.auth.signUp(
         email: email.trim(),
         password: senha,
-        data: {'cpf': cpf.replaceAll(RegExp(r'\D'), ''), 'nome': ''},
+        data: {'cpf': cpf.replaceAll(RegExp(r'\D'), ''), 'nome': nome.trim()},
       );
       return resposta.session != null;
     }, 'Não foi possível criar a conta. Confira se o CPF ou o e-mail já foram cadastrados.');
